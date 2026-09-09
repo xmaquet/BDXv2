@@ -108,8 +108,14 @@ class HWI:
     def _joint_sign(self, joint_name: str) -> float:
         return float(self.joints_sign.get(joint_name, 1.0))
 
+    def _offset_bus(self, joint_name: str) -> float:
+        """Offset bus dans (-π, π] — évite consignes > π quand offset EEPROM ≈ π."""
+        return self._wrap_pi(self.joints_offsets[joint_name])
+
     def bus_from_software(self, joint_name: str, software: float) -> float:
-        return self._joint_sign(joint_name) * software + self.joints_offsets[joint_name]
+        return self._wrap_pi(
+            self._joint_sign(joint_name) * software + self._offset_bus(joint_name)
+        )
 
     @staticmethod
     def _wrap_pi(angle: float) -> float:
@@ -125,35 +131,72 @@ class HWI:
         return goal
 
     def software_from_bus(self, joint_name: str, bus: float) -> float:
-        delta = self._wrap_pi(bus - self.joints_offsets[joint_name])
+        delta = self._wrap_pi(bus - self._offset_bus(joint_name))
         return self._joint_sign(joint_name) * delta
+
+    def read_bus(self, joint_name: str, retries: int = 3) -> float:
+        sid = self.joints[joint_name]
+        last_err: Exception | None = None
+        for _ in range(retries):
+            try:
+                raw = self.io.read_present_position([sid])
+                return float(raw[0] if isinstance(raw, (list, tuple)) else raw)
+            except Exception as e:
+                last_err = e
+                time.sleep(0.05)
+        raise RuntimeError(f"read_present_position ID {sid} failed") from last_err
+
+    def _bus_near_offset(self, bus: float, offset: float) -> float:
+        """Position bus dans la même branche 2π que l'offset (|Δ| ≤ π)."""
+        return offset + self._wrap_pi(bus - offset)
+
+    def bus_goal_for_software(
+        self, joint_name: str, software: float, current_bus: float | None = None
+    ) -> float:
+        offset = self._offset_bus(joint_name)
+        sign = self._joint_sign(joint_name)
+        goal = offset + sign * software
+        if current_bus is not None:
+            current = self._bus_near_offset(current_bus, offset)
+            while goal - current > math.pi:
+                goal -= 2 * math.pi
+            while goal - current < -math.pi:
+                goal += 2 * math.pi
+        # rustypot / STS3215 clampent hors (−π, π] :  π+δ  restait coincé à π.
+        return self._wrap_pi(goal)
 
     def set_position(self, joint_name, pos):
         """
         pos is in radians
         """
         id = self.joints[joint_name]
-        target = self.bus_from_software(joint_name, pos)
-        try:
-            current = float(self.io.read_present_position([id])[0])
-            target = self._closest_bus_goal(current, target)
-        except Exception:
-            pass
-        self.io.write_goal_position([id], [target])
+        current = self.read_bus(joint_name)
+        goal = self.bus_goal_for_software(joint_name, pos, current)
+        self.io.write_goal_position([id], [goal])
+        return current, goal
 
     def set_position_all(self, joints_positions):
         """
         joints_positions is a dictionary with joint names as keys and joint positions as values
         Warning: expects radians
         """
-        ids_positions = {
-            self.joints[joint]: self.bus_from_software(joint, position)
-            for joint, position in joints_positions.items()
-        }
+        joint_names = list(joints_positions.keys())
+        ids = [self.joints[joint] for joint in joint_names]
+        try:
+            present = self.io.read_present_position(ids)
+            buses = []
+            for joint, cur in zip(joint_names, present):
+                software = joints_positions[joint]
+                buses.append(
+                    self.bus_goal_for_software(joint, software, float(cur))
+                )
+        except Exception:
+            buses = [
+                self.bus_from_software(joint, joints_positions[joint])
+                for joint in joint_names
+            ]
 
-        self.io.write_goal_position(
-            list(self.joints.values()), list(ids_positions.values())
-        )
+        self.io.write_goal_position(ids, buses)
 
     def get_present_positions(self, ignore=[]):
         """
