@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (IMU D-030).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (D-031 activation UI).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -71,9 +71,9 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 4 — Commandes hors Tests (dont parallèle marche)
 
-**Statut :** **découverte**, pas de code. Prompt : `docs/hardware/PROMPT-agent-marche.md`. **Pas** de manette Xbox (D-018).
+**Statut :** découverte **partielle**. **D-031 adoptée** (2026-12-23) : marche = **action UI**, pas au boot GATT. Prompt : `docs/hardware/PROMPT-agent-marche.md`. **Pas** de manette Xbox (D-018). **Pas de code** tant que le lot d’implémentation n’est pas ouvert.
 
-L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). La consommation par `RLWalk` / GATT et le **moment d’activation** (init vs UI) sont **à trancher par le PO** après explication.
+L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). Consommation par `RLWalk` / GATT, forme du bouton / message, un ou deux process : **lot d’implémentation**.
 
 **IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. Reste plus tard : calib NDOF (`calibrate_imu.py`). `imu_server` / `imu.py` = autre API, pas la marche.
 
@@ -83,4 +83,4 @@ L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). La co
 
 ---
 
-**Prochaine étape recommandée :** `git pull` Pi + SIGKILL GATT + **Couper / Connecter** BLE ; valider Curieux (cou 30). APK Git **1.3.27**. **Pas** le lot 2. **Pas** D-025 / D-026 / D-028 / reste D-024.
+**Prochaine étape recommandée :** lot borné **câblage marche** (D-031) : extra `[rl]`, `.onnx` sur le Pi, USB exclusif (D-028) à l’activation, action UI dédiée. **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024. Ne pas démarrer ce lot tant que le PO ne l’ouvre pas.

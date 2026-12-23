@@ -1,6 +1,6 @@
 # État actuel — BDXv2
 
-Dernière mise à jour : 2026-12-23 (IMU D-030 ; switchs pieds D-029 ; démo tête ±20° ; calage jambes/tête sur le Pi).
+Dernière mise à jour : 2026-12-23 (D-031 activation marche UI ; IMU D-030 ; switchs pieds D-029).
 
 ## Situation du projet
 
@@ -36,13 +36,13 @@ Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitori
 
 **Mode démo (D-027) :** presets `nod` / `look_around` / `curious` / **`idle` (Attente, mix d’effets)** / **`idle_mix` (les 3 presets en ordre aléatoire)**. **Cou (ID 30) fixé au repos gravité** dans toutes les salves (plus d’inclinaison arrière « Curieux » : le look-up passe par `head_pitch` seulement). Après salve / Stop : repos **réécrit ~0,7 s** avant couple OFF ; pendant la pause Attente, repos réécrit ~0,4 s. Pause **entre** salves : `period_s` réglable dans **Monitoring** (5–300 s, défaut 30). **Attente / Attente mix : antennes à chaque salve.** Accueil : bandeau jaune **MODE DÉMO EN COURS** tant qu’une séquence tourne. Tête 30–33. Robot **sur support**. `{ "type": "demo" }`. APK **1.3.27** (Git).
 
-**Piloter (APK 1.3.23) :** contrat `ControllerFrame` v1 (héritage Xbox, D-018). Rangée haute : **Ant. G** · Tempo +/− · **Ant. D** (G à gauche, D à droite). Sticks **Marche** et **Rotation** alignés. Pause=A, Son=B, Proj.=X, Tête=Y, Rythme=LB, Tempo=croix, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop`. RB non utilisé. Mapping détaillé : `Open_Duck_Mini_Runtime/docs/protocol.md`. Pendant une démo, les trames Piloter sont **ignorées**. La marche n’est **pas** lancée depuis l’app (lot 4).
+**Piloter (APK 1.3.23) :** contrat `ControllerFrame` v1 (héritage Xbox, D-018). Rangée haute : **Ant. G** · Tempo +/− · **Ant. D** (G à gauche, D à droite). Sticks **Marche** et **Rotation** alignés. Pause=A, Son=B, Proj.=X, Tête=Y, Rythme=LB, Tempo=croix, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop`. RB non utilisé. Mapping détaillé : `Open_Duck_Mini_Runtime/docs/protocol.md`. Pendant une démo, les trames Piloter sont **ignorées**. **D-031 :** la marche se lancera sur **action UI**, pas au boot ; **pas encore câblée**. Pause (A) ≠ lancer la session.
 
 **Monitoring — santé Pi :** CPU %, charge 1 min, RAM, température SoC, disque `/`, uptime. Poll `{ "type": "sys" }` ~8 s si l’écran est ouvert.
 
 **Wi‑Fi robot (D-023) :** scan / join / défaut **sur le banc**. Hello init : après `BLE_OKAY`, attente ~20 s NM → `WIFI_OKAY` ou `WIFI_PROBLEM` (alors Monitoring). **Pour entendre le nouveau hello :** relancer `bdx-ble-robot` (SIGKILL) — le `git pull` ne recharge pas le process. **Join :** un SSID visible au scan pouvait échouer (`No network with SSID found`) — le wrapper rescane, desserre BSSID/bande, puis retente le BSS 2,4 GHz.
 
-**Pas encore :** commandes « hors Tests » / parallèle marche (lot 4) ; vidéo (D-022, hors BLE) ; **choix de robot** (D-025 : liste + mémoire d’adresse — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
+**Pas encore :** câblage marche (D-031 décidé, pas implémenté) ; vidéo (D-022, hors BLE) ; **choix de robot** (D-025 : liste + mémoire d’adresse — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
 
 ## STS3215 (D-014)
 
@@ -88,7 +88,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 1. OS neuf + SSH — **fait**.
 2. Script d’install (`pi-setup/`) — **écrit** ; exécution **reportée** (D-020).
 3. App BLE native — **tenue** (Tests, halt, accueil STS, Monitoring, Wi‑Fi banc). Hello Wi‑Fi **codé et tiré** ; valider à l’oreille après restart GATT. Vidéo plus tard.
-4. Commandes hors Tests / marche — **découverte** (prompt `docs/hardware/PROMPT-agent-marche.md`) ; **pas de code** tant que le PO n’a pas tranché. L’UI Piloter envoie déjà le `ControllerFrame`.
+4. Commandes hors Tests / marche — **D-031** (activation UI) adoptée. Câblage GATT / `RLWalk` / extra `[rl]` / `.onnx` **pas encore** implémentés. Prompt : `docs/hardware/PROMPT-agent-marche.md`.
 
 ## Classification
 
@@ -109,6 +109,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 - Offsets STS : source = `~/duck_config.json` sur le Pi (recalage 2026-12-23).
 - D-029 : pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 - D-030 : `imu_upside_down` = **true** sur le Pi (`raw_imu.py`).
+- D-031 : marche = action UI ; pas au boot GATT. Contrat d’activation et process : lot d’implémentation.
 
 ### REMPLACER
 

@@ -472,6 +472,28 @@ Inclinaison **tout le robot** nez vers le sol (`true`) : X monte (2,2 → 7–9)
 
 ---
 
+## D-031 — Marche : activation par action UI (pas au boot GATT)
+
+**Statut :** adoptée (2026-12-23, PO)
+
+La locomotion **ne part pas** avec `bdx-ble-robot` au boot. Le GATT reste : hello, pub BLE, télémétrie STS, Tests, démo, halt.
+
+La marche **démarre uniquement** sur une **action UI explicite** de l’opérateur (tablette).
+
+**Inchangé :**
+- Halt = arrêt Linux (D-021), pas le bouton marche.
+- Stop Piloter = `safety.estop` = trame **neutre**, pas halt.
+- Pause (`buttons.A`) = pause **d’une session marche déjà active** (comportement actuel de `RLWalk`). Ce n’est **pas** le bouton « lancer la marche ».
+
+**Pas tranché ici (lot d’implémentation) :**
+- où dans l’UI (carte accueil vs contrôle dans **Piloter**) ;
+- le message de contrat (dédié vs réemploi d’un champ `ControllerFrame`) ;
+- un process unique vs pont GATT ↔ `RLWalk`.
+
+**Recommandation (pas une décision) :** contrôle dédié lancer / arrêter la session marche ; au boot, **pas** de couple locomotion (`hwi.turn_on()` de `RLWalk.start()`). `start_paused` ne suffit pas à lui seul : même en pause, `RLWalk.__init__` allume déjà le couple.
+
+---
+
 ## Reporté
 
 - **D-C** — Réingénierie large de la stack : phase ultérieure éventuelle, pas engagée.

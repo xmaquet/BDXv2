@@ -76,7 +76,7 @@ Pour émuler le comportement manette physique, l’app Android applique la même
 
 ## UI Piloter (APK 1.3.23)
 
-Libellés tablette → `ControllerFrame`. Consommateur prévu : `v2_rl_walk_mujoco.py` via `get_last_command()`. La marche n’est **pas** lancée depuis l’app (lot 4).
+Libellés tablette → `ControllerFrame`. Consommateur prévu : `v2_rl_walk_mujoco.py` via `get_last_command()`. **D-031 :** lancement marche = **action UI**, pas le boot GATT ; **pas encore câblé**. Pause (`buttons.A`) = pause d’une session déjà active, pas le start. Contrat d’activation (message dédié vs champ existant) = lot d’implémentation.
 
 Disposition : une rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** (G à gauche, D à droite) ; sticks **Marche** (gauche) et **Rotation** (droit) alignés en dessous.
 

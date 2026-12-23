@@ -3,8 +3,8 @@
 Copier **tout le bloc ci-dessous** dans un **nouvel Agent chat** (pas un sous-agent en arrière-plan).  
 Cette fenêtre-là a une zone de saisie persistante.
 
-Périmètre de **cette** conversation : **comprendre** comment la marche est prévue dans le code initial, comment la **câbler** au serveur GATT et à l’UI Android **existante**, quels fichiers / politiques ONNX (apprentissage MuJoCo) la régissent, et **comment vérifier l’IMU** avec les scripts déjà là.  
-**Aucun code** tant que le PO n’a pas compris le processus et tranché l’activation (init vs UI).  
+Périmètre de **cette** conversation : **comprendre** comment câbler la marche au GATT et à l’UI (D-031 : action UI, pas le boot), quels fichiers / politiques ONNX la régissent. IMU **déjà** D-030.  
+**Aucun code** tant que le PO n’ouvre pas le lot d’implémentation.  
 **Ne rien lancer sur le robot** tant que le PO n’a pas dit qu’il est **on**. Accus en charge = BDX **off** : lecture de code seulement.
 
 ---
@@ -27,7 +27,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 ## Lire d’abord
 
 - `AGENTS.md`
-- `docs/decision-log.md` (**D-003**, **D-006**, **D-010**, **D-014**, **D-015**, **D-018**, **D-020**, **D-021**, **D-022**, **D-027**, **D-028**)
+- `docs/decision-log.md` (**D-003**, **D-006**, **D-010**, **D-014**, **D-015**, **D-018**, **D-020**, **D-021**, **D-022**, **D-027**, **D-028**, **D-031**)
 - `docs/current-state.md`
 - `docs/next-lot.md` (lot 4)
 - `Open_Duck_Mini_Runtime/docs/protocol.md` (surtout `ControllerFrame`, **UI Piloter**, `AndroidBridgeController`)
@@ -59,6 +59,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 - `bdx-ble-robot` au boot : GATT + hello + télémétrie STS. **Il ne lance pas** `RLWalk`.
 - **D-029** : switchs pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 - **D-030** : IMU montée à l’envers ; `~/duck_config.json` Pi `imu_upside_down: true` ; canon `raw_imu.py` ; I2C ARM on. Ne pas retrancher le flag. Calib NDOF = plus tard.
+- **D-031** : marche = **action UI**, pas au boot. Pause (A) ≠ lancer. Halt / estop inchangés. Forme UI + process = pas encore tranchés.
 
 ## Ce que tu dois découvrir et expliquer au PO
 
@@ -83,10 +84,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
    La marche amont lit `XBoxController.get_last_command()` **dans le process `RLWalk`**.  
    Expliquer les options **sans en choisir une silencieusement** : un seul process vs pont ; qui tient HWI ; comment Piloter alimente `last_commands`.
 
-5. **Activation : init ou UI**  
-   Le script actuel démarre la boucle dès `run()` (couple déjà ON à l’init).  
-   Le PO **tranchera** : marche dès le boot GATT, **ou** activation depuis l’UI (recommandé à challenger pour la sécurité salon).  
-   Préparer les deux options avec conséquences (couple au sol, chute, SD, halt). **Ne pas décider.**
+5. **Activation (D-031) :** **UI**, pas le boot. `RLWalk.start()` allume le couple dès `__init__` — même si `start_paused`. Le bouton UI doit **démarrer la session** (USB + couple), pas seulement dé-pausер. Pause (A) ensuite. Halt / estop inchangés.
 
 6. **UI Android**  
    S’appuyer sur **Piloter** et `protocol.md`. Proposer comment « activer la marche » s’intégrerait (carte accueil ? toggle Piloter ?) **sans coder**. Toute évolution de contrat = proposition dans `protocol.md`, pas un faux bouton Xbox.
@@ -98,8 +96,8 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 - Lecture ciblée, schéma du flux (texte ou liste), risques bus STS / deux process.
 - Inventaire des fichiers + présence ou absence du `.onnx` sur le Pi (**constater plus tard** si SSH et robot **on** ; ne pas installer `[rl]` sans ordre).
 - Inventaire IMU : scripts, canon `raw_imu` vs `imu.py`, comment les lancer **quand** le PO le dira.
-- Questions de décision pour le PO (surtout : **quand** la marche part).
-- Premier lot borné **proposé**, pas commencé.
+- Questions de décision restantes : **où** dans l’UI ; message de contrat ; un ou deux process.
+- Premier lot borné **proposé**, pas commencé (D-031 déjà tranchée).
 
 ## Périmètre NON
 
@@ -114,9 +112,9 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 
 ## Démarrage
 
-1. Résume en ~15 lignes : marche câblée aujourd’hui (script vs GATT vs Piloter), couple STS, ONNX, **IMU** (quel module, quel script de vérif).
-2. Liste les fichiers marche **et** IMU avec une phrase chacun, plus la **commande exacte** à utiliser plus tard (sans l’exécuter).
-3. Pose **une** question de décision : *marche à l’init GATT, ou seulement sur action UI ?* Conséquences servos / sécurité.
-4. Attends. Ne code pas. **Ne lance rien** : le BDX est off (accus en charge).
+1. Résume en ~15 lignes : marche câblée aujourd’hui (script vs GATT vs Piloter), couple STS, ONNX, IMU D-030, activation **D-031**.
+2. Liste les fichiers marche avec une phrase chacun.
+3. Pose **une** question : *où dans l’UI se lance la session marche, et quel message ?* (recommandation : contrôle dédié, pas Pause A).
+4. Attends. Ne code pas tant que le PO n’ouvre pas le lot.
 
 Absence du `.onnx` dans Git = **FAIT** dépôt. Présence sur le Pi / IMU qui répond = **à constater plus tard**, robot on.
