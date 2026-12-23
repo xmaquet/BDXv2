@@ -30,6 +30,15 @@
             android:text="Piloter"
             android:textSize="24sp" />
 
+        <Button
+            android:id="@+id/btn_walk"
+            style="@style/Bdx.Btn.Pad"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/btn_flat_green"
+            android:text="Marche" />
+
         <TextView
             android:id="@+id/pilot_status"
             android:layout_width="wrap_content"

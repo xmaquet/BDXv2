@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (D-031 activation UI).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (câblage marche D-031).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -34,7 +34,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 3 — App Android BLE native
 
-**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)** APK **1.3.27** (Git). Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
+**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.30** (Git). Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
 
 **Reste lot 3 :** après un SIGKILL GATT, **reconnecter** la tablette (bandeau CONNECTÉ n’implique pas un ATT vivant). Valider visuellement Curieux / Attente mix (cou pas coincé en arrière).
 
@@ -71,9 +71,9 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 4 — Commandes hors Tests (dont parallèle marche)
 
-**Statut :** découverte **partielle**. **D-031 adoptée** (2026-12-23) : marche = **action UI**, pas au boot GATT. Prompt : `docs/hardware/PROMPT-agent-marche.md`. **Pas** de manette Xbox (D-018). **Pas de code** tant que le lot d’implémentation n’est pas ouvert.
+**Statut :** **câblage écrit** (2026-12-23). **D-031 :** bouton **Marche / Arrêter** dans Piloter (à côté du titre) ; `{ "type": "walk" }` ; un process GATT. **Pas** de manette Xbox (D-018).
 
-L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). Consommation par `RLWalk` / GATT, forme du bouton / message, un ou deux process : **lot d’implémentation**.
+**Pas encore validé sur robot :** extra pip `[rl]`, présence du `.onnx` sur le Pi, premier essai **au sol**.
 
 **IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. Reste plus tard : calib NDOF (`calibrate_imu.py`). `imu_server` / `imu.py` = autre API, pas la marche.
 
@@ -83,4 +83,4 @@ L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). Conso
 
 ---
 
-**Prochaine étape recommandée :** lot borné **câblage marche** (D-031) : extra `[rl]`, `.onnx` sur le Pi, USB exclusif (D-028) à l’activation, action UI dédiée. **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024. Ne pas démarrer ce lot tant que le PO ne l’ouvre pas.
+**Prochaine étape recommandée :** sur le Pi `git pull` + extra `[rl]` + copier `BEST_WALK_ONNX_2.onnx` ; SIGKILL GATT ; APK **1.3.30** ; essai **au sol** (bouton Marche). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.

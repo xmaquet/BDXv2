@@ -33,6 +33,7 @@ def _try_apply_json_frames(
     wifi: Any = None,
     sysinfo: Any = None,
     demo: Any = None,
+    walk: Any = None,
 ) -> None:
     """Décode UTF-8, extrait un ou plusieurs objets JSON (raw_decode)."""
     if not buf:
@@ -54,20 +55,45 @@ def _try_apply_json_frames(
             return
         if isinstance(obj, dict):
             if obj.get("type") == "halt" and halt is not None:
+                if walk is not None:
+                    walk.stop()
                 if demo is not None:
                     demo.stop()
                 ack = halt.request(obj)
                 print(f"[ble_gatt] halt → {ack.get('message')}", flush=True)
+            elif obj.get("type") == "walk" and walk is not None:
+                ack = walk.request(obj)
+                print(f"[ble_gatt] walk {ack.get('action')} → {ack.get('message', ack.get('type'))}", flush=True)
             elif obj.get("type") == "demo" and demo is not None:
-                ack = demo.request(obj)
-                print(f"[ble_gatt] demo {ack.get('action')} → {ack.get('message', ack.get('type'))}", flush=True)
+                if walk is not None and walk.running:
+                    demo.last_state = {
+                        "type": "demo_ack",
+                        "v": 1,
+                        "accepted": False,
+                        "action": str(obj.get("action", "")),
+                        "preset": "",
+                        "message": "Marche en cours — Arrêter d’abord",
+                    }
+                    print("[ble_gatt] demo ignorée (marche)", flush=True)
+                else:
+                    ack = demo.request(obj)
+                    print(f"[ble_gatt] demo {ack.get('action')} → {ack.get('message', ack.get('type'))}", flush=True)
             elif obj.get("type") == "wifi" and wifi is not None:
                 ack = wifi.request(obj)
                 print(f"[ble_gatt] wifi {ack.get('action')} → {ack.get('message')}", flush=True)
             elif obj.get("type") == "sys" and sysinfo is not None:
                 sysinfo.request(obj)
             elif obj.get("type") == "test" and tests is not None:
-                if demo is not None and demo.running:
+                if walk is not None and walk.running:
+                    tests.last_state = {
+                        "type": "test_state",
+                        "v": 1,
+                        "action": str(obj.get("action", "")),
+                        "active": False,
+                        "message": "Marche en cours — Arrêter d’abord",
+                    }
+                    print("[ble_gatt] test ignoré (marche)", flush=True)
+                elif demo is not None and demo.running:
                     tests.last_state = {
                         "type": "test_state",
                         "v": 1,
@@ -164,6 +190,7 @@ def main() -> None:
     from mini_bdx_runtime.ble_wifi import RobotWifi
     from mini_bdx_runtime.ble_sys import RobotSys
     from mini_bdx_runtime.ble_demo import DemoMode
+    from mini_bdx_runtime.ble_walk import WalkMode
     from mini_bdx_runtime.sts_bus import StsBusMonitor
 
     shared_virtual = VirtualJoystickState()
@@ -173,6 +200,7 @@ def main() -> None:
     shared_sys = RobotSys()
     shared_sts = StsBusMonitor(interval_s=30.0)
     shared_demo = DemoMode(sts=shared_sts)
+    shared_walk = WalkMode(sts=shared_sts, demo=shared_demo)
 
     class RobotDuckGattService(Service):
         """Service unique : TX (write JSON), RX (notify + read)."""
@@ -186,6 +214,7 @@ def main() -> None:
             sysinfo: RobotSys,
             sts: StsBusMonitor,
             demo: DemoMode,
+            walk: WalkMode,
         ) -> None:
             self.virtual = v
             self.tests = tests
@@ -194,6 +223,7 @@ def main() -> None:
             self.sysinfo = sysinfo
             self.sts = sts
             self.demo = demo
+            self.walk = walk
             self._tx_buf = bytearray()
             self._rx_value = b'{"type":"log","level":"info","message":"idle"}'
             super().__init__(SERVICE_UUID, True)
@@ -227,6 +257,7 @@ def main() -> None:
                 self.wifi,
                 self.sysinfo,
                 self.demo,
+                self.walk,
             )
 
         @characteristic(RX_UUID, CharFlags.NOTIFY | CharFlags.READ)
@@ -244,6 +275,13 @@ def main() -> None:
             if demo_msg:
                 self.demo.last_state = None
                 payload = dict(demo_msg)
+                payload.setdefault("ts_ms", int(time.time() * 1000))
+                self._rx_value = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+                return
+            walk_msg = getattr(self.walk, "last_state", None) if self.walk is not None else None
+            if walk_msg:
+                self.walk.last_state = None
+                payload = dict(walk_msg)
                 payload.setdefault("ts_ms", int(time.time() * 1000))
                 self._rx_value = json.dumps(payload, separators=(",", ":")).encode("utf-8")
                 return
@@ -334,6 +372,7 @@ def main() -> None:
             shared_sys,
             shared_sts,
             shared_demo,
+            shared_walk,
         )
         await srv.register(bus, adapter=adapter)
 
@@ -359,6 +398,7 @@ def main() -> None:
         ctrl = AndroidBridgeController(
             args.freq, only_head_control=args.head_only, virtual=shared_virtual
         )
+        shared_walk.set_controller(ctrl)
 
         print(
             "[ble_gatt] Publicité + service enregistrés. Connecte la tablette (scan filtré sur ce service UUID).",
@@ -377,6 +417,9 @@ def main() -> None:
 
             async def _dump() -> None:
                 while True:
+                    if shared_walk.running:
+                        await asyncio.sleep(0.2)
+                        continue
                     line = await asyncio.to_thread(ctrl.get_last_command)
                     print(line, flush=True)
                     await asyncio.sleep(0.1)
@@ -390,6 +433,8 @@ def main() -> None:
                     or getattr(shared_sys, "last_state", None)
                     or getattr(shared_demo, "last_state", None)
                     or getattr(shared_demo, "running", False)
+                    or getattr(shared_walk, "last_state", None)
+                    or getattr(shared_walk, "running", False)
                     or getattr(shared_tests, "last_state", None)
                     or getattr(shared_halt, "last_state", None)
                 )

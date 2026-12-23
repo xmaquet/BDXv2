@@ -59,7 +59,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 - `bdx-ble-robot` au boot : GATT + hello + télémétrie STS. **Il ne lance pas** `RLWalk`.
 - **D-029** : switchs pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 - **D-030** : IMU montée à l’envers ; `~/duck_config.json` Pi `imu_upside_down: true` ; canon `raw_imu.py` ; I2C ARM on. Ne pas retrancher le flag. Calib NDOF = plus tard.
-- **D-031** : marche = **action UI**, pas au boot. Pause (A) ≠ lancer. Halt / estop inchangés. Forme UI + process = pas encore tranchés.
+- **D-031** : marche = **action UI**, pas au boot. Bouton **Marche / Arrêter** dans **Piloter** (à côté du titre). `{type:walk}`. Un process GATT. Pause (A) ≠ lancer. Halt / estop inchangés.
 
 ## Ce que tu dois découvrir et expliquer au PO
 
@@ -79,15 +79,11 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
    Couple, PID tête vs jambes, pose init.  
    **D-028 (PO) :** dès que la marche existe, le USB est **100 % Waveshare** — un seul client (`RLWalk` / `HWI`). Le poll accueil (`StsBusMonitor`) et la démo (`ble_demo`, déjà `sts.pause()`) **doivent céder** `/dev/ttyACM0`. Ne pas inventer un second accès concurrent.
 
-4. **Câblage GATT**  
-   Aujourd’hui : tablette → TX → `VirtualJoystickState` → `AndroidBridgeController.get_last_command()` **dans le process GATT**.  
-   La marche amont lit `XBoxController.get_last_command()` **dans le process `RLWalk`**.  
-   Expliquer les options **sans en choisir une silencieusement** : un seul process vs pont ; qui tient HWI ; comment Piloter alimente `last_commands`.
+4. **Câblage GATT (fait, 2026-12-23) :** un process. `{type:walk}` → `WalkMode` → `RLWalk(..., command_controller=AndroidBridgeController)`. Ne pas relancer un second process sur `/dev/ttyACM0`.
 
 5. **Activation (D-031) :** **UI**, pas le boot. `RLWalk.start()` allume le couple dès `__init__` — même si `start_paused`. Le bouton UI doit **démarrer la session** (USB + couple), pas seulement dé-pausер. Pause (A) ensuite. Halt / estop inchangés.
 
-6. **UI Android**  
-   S’appuyer sur **Piloter** et `protocol.md`. Proposer comment « activer la marche » s’intégrerait (carte accueil ? toggle Piloter ?) **sans coder**. Toute évolution de contrat = proposition dans `protocol.md`, pas un faux bouton Xbox.
+6. **UI Android (fait) :** bouton en-tête **Piloter**. Contrat dans `protocol.md`. Ne pas réutiliser Pause (A) comme start.
 
 7. **IMU (D-030, 2026-12-23) :** sens **validé**. Canon `raw_imu` ; flag Pi **`true`**. `imu.py` / `imu_server` = autre API. Calib NDOF **pas faite**. Ne pas inventer un outil IMU ; ne pas retrancher le flag.
 

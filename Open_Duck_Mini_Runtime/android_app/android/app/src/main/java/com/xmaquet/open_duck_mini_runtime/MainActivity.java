@@ -149,6 +149,9 @@ public class MainActivity extends BridgeActivity {
 
   private VirtualStickView stickLeft;
   private VirtualStickView stickRight;
+  private Button walkButton;
+  private boolean lastWalkRunning;
+  private String lastWalkMessage = "";
 
   private boolean pause;
   private boolean son;
@@ -321,7 +324,104 @@ public class MainActivity extends BridgeActivity {
     bindHold(view.findViewById(R.id.btn_ant_d), v -> antD = v);
     bindHold(view.findViewById(R.id.btn_ant_g), v -> antG = v);
     bindHold(view.findViewById(R.id.btn_stop), v -> estop = v);
+    walkButton = view.findViewById(R.id.btn_walk);
+    walkButton.setOnClickListener(v -> toggleWalk());
+    paintWalkButton();
     refreshPilotStatus();
+    if (connected && ble != null && ble.isLinkReady()) {
+      sendWalk("status");
+    }
+  }
+
+  private void toggleWalk() {
+    if (lastWalkRunning) {
+      sendWalk("stop");
+      return;
+    }
+    if (ble == null || !connected || !ble.isLinkReady()) {
+      lastWalkMessage = "BLE non prêt — connecte d’abord.";
+      if (rxLine != null) {
+        rxLine.setText(lastWalkMessage);
+      }
+      return;
+    }
+    new AlertDialog.Builder(this)
+        .setTitle("Lancer la marche")
+        .setMessage("Le couple des jambes va s’allumer. Robot au sol, pas sur le support.")
+        .setNegativeButton("Annuler", null)
+        .setPositiveButton("Lancer", (d, w) -> sendWalk("start"))
+        .show();
+  }
+
+  private void sendWalk(String action) {
+    if (ble == null || !connected || !ble.isLinkReady()) {
+      lastWalkMessage = "BLE non prêt — connecte d’abord.";
+      if (rxLine != null) {
+        rxLine.setText(lastWalkMessage);
+      }
+      return;
+    }
+    try {
+      JSONObject o = new JSONObject();
+      o.put("type", "walk");
+      o.put("v", 1);
+      o.put("action", action);
+      ble.sendNative(o.toString());
+    } catch (Exception e) {
+      lastWalkMessage = "Envoi impossible";
+      if (rxLine != null) {
+        rxLine.setText(lastWalkMessage);
+      }
+    }
+  }
+
+  private void paintWalkButton() {
+    if (walkButton == null) {
+      return;
+    }
+    if (lastWalkRunning) {
+      walkButton.setText("Arrêter");
+      walkButton.setBackgroundResource(R.drawable.btn_flat_red);
+    } else {
+      walkButton.setText("Marche");
+      walkButton.setBackgroundResource(R.drawable.btn_flat_green);
+    }
+  }
+
+  private void applyWalkRx(String text) {
+    if (text == null || text.isEmpty()) {
+      return;
+    }
+    try {
+      JSONObject o = new JSONObject(text);
+      String type = o.optString("type");
+      if ("walk_ack".equals(type)) {
+        lastWalkMessage = o.optString("message");
+        if ("start".equals(o.optString("action"))) {
+          lastWalkRunning = o.optBoolean("accepted");
+        }
+        if ("stop".equals(o.optString("action"))) {
+          lastWalkRunning = false;
+        }
+        paintWalkButton();
+        if (rxLine != null && !lastWalkMessage.isEmpty()) {
+          rxLine.setText(lastWalkMessage);
+        }
+        return;
+      }
+      if ("walk_state".equals(type)) {
+        lastWalkRunning = o.optBoolean("running");
+        String msg = o.optString("message");
+        if (msg != null && !msg.isEmpty()) {
+          lastWalkMessage = msg;
+        }
+        paintWalkButton();
+        if (rxLine != null && !lastWalkMessage.isEmpty()) {
+          rxLine.setText(lastWalkMessage);
+        }
+      }
+    } catch (Exception ignored) {
+    }
   }
 
   private void bindTests() {
@@ -418,6 +518,11 @@ public class MainActivity extends BridgeActivity {
   }
 
   private void startDemo(String preset) {
+    if (lastWalkRunning) {
+      lastDemoMessage = "Marche en cours — Arrêter d’abord (Piloter).";
+      paintDemo();
+      return;
+    }
     if (lastDemoRunning) {
       new AlertDialog.Builder(this)
           .setTitle("Démo en cours")
@@ -1317,6 +1422,7 @@ public class MainActivity extends BridgeActivity {
     sysPollGen++;
     stickLeft = null;
     stickRight = null;
+    walkButton = null;
     pause = false;
     son = false;
     proj = false;
@@ -1410,6 +1516,8 @@ public class MainActivity extends BridgeActivity {
     lastWifiMessage = "BLE déconnecté.";
     lastDemoRunning = false;
     lastDemoPreset = "";
+    lastWalkRunning = false;
+    lastWalkMessage = "";
     if (ble != null) {
       ble.disconnectNative();
     }
@@ -1418,6 +1526,7 @@ public class MainActivity extends BridgeActivity {
     paintHomeSts();
     paintHomeDemo();
     paintWifi();
+    paintWalkButton();
   }
 
   private void onBleStatus(boolean isConnected) {
@@ -1442,6 +1551,9 @@ public class MainActivity extends BridgeActivity {
                 sendDemo("list", null);
               }
             }
+            if (current == Screen.PILOT) {
+              sendWalk("status");
+            }
           } else {
             connecting = false;
             lastStsBus = null;
@@ -1454,6 +1566,8 @@ public class MainActivity extends BridgeActivity {
             lastDemoRunning = false;
             lastDemoPreset = "";
             lastDemoMessage = "BLE déconnecté.";
+            lastWalkRunning = false;
+            lastWalkMessage = "BLE déconnecté.";
           }
           refreshBleBanner();
           refreshPilotStatus();
@@ -1462,6 +1576,7 @@ public class MainActivity extends BridgeActivity {
           paintWifi();
           paintSys();
           paintDemo();
+          paintWalkButton();
         });
   }
 
@@ -1476,6 +1591,7 @@ public class MainActivity extends BridgeActivity {
           applyWifiRx(text);
           applySysRx(text);
           applyDemoRx(text);
+          applyWalkRx(text);
         });
   }
 

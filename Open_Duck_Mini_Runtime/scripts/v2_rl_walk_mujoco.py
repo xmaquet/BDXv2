@@ -17,8 +17,10 @@ from mini_bdx_runtime.rl_utils import make_action_dict, LowPassActionFilter
 from mini_bdx_runtime.duck_config import DuckConfig
 
 import os
+import threading
 
 HOME_DIR = os.path.expanduser("~")
+_SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 class RLWalk:
@@ -35,6 +37,7 @@ class RLWalk:
         save_obs=False,
         replay_obs=None,
         cutoff_frequency=None,
+        command_controller=None,
     ):
 
         self.duck_config = DuckConfig(config_json_path=duck_config_path)
@@ -93,14 +96,21 @@ class RLWalk:
         self.last_commands = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 
         self.paused = self.duck_config.start_paused
+        self._stop = threading.Event()
+        self._shut_down = False
 
         self.command_freq = 20  # hz
-        if self.commands:
+        if command_controller is not None:
+            self.commands = True
+            self.xbox_controller = command_controller
+        elif self.commands:
             self.xbox_controller = XBoxController(self.command_freq)
 
         # Reference motion, but we only really need the length of one phase
         # TODO
-        self.PRM = PolyReferenceMotion("./polynomial_coefficients.pkl")
+        self.PRM = PolyReferenceMotion(
+            os.path.join(_SCRIPT_DIR, "polynomial_coefficients.pkl")
+        )
         self.imitation_i = 0
         self.imitation_phase = np.array([0, 0])
         self.phase_frequency_factor = 1.0
@@ -115,7 +125,10 @@ class RLWalk:
             self.projector = Projector()
         if self.duck_config.speaker:
             self.sounds = Sounds(
-                volume=1.0, sound_directory="../mini_bdx_runtime/assets/"
+                volume=1.0,
+                sound_directory=os.path.join(
+                    _SCRIPT_DIR, "..", "mini_bdx_runtime", "assets"
+                ),
             )
         if self.duck_config.antennas:
             self.antennas = Antennas()
@@ -184,6 +197,26 @@ class RLWalk:
 
         time.sleep(2)
 
+    def request_stop(self):
+        self._stop.set()
+
+    def shutdown(self):
+        if self._shut_down:
+            return
+        self._shut_down = True
+        for name in ("antennas", "eyes", "projector", "feet_contacts"):
+            obj = getattr(self, name, None)
+            stop = getattr(obj, "stop", None)
+            if callable(stop):
+                try:
+                    stop()
+                except Exception:
+                    pass
+        try:
+            self.hwi.turn_off()
+        except Exception as e:
+            print(f"turn_off : {e}")
+
     def get_phase_frequency_factor(self, x_velocity):
 
         max_phase_frequency = 1.2
@@ -201,7 +234,7 @@ class RLWalk:
         try:
             print("Starting")
             start_t = time.time()
-            while True:
+            while not self._stop.is_set():
                 left_trigger = 0
                 right_trigger = 0
                 t = time.time()
@@ -328,17 +361,12 @@ class RLWalk:
                 time.sleep(max(0, 1 / self.control_freq - took))
 
         except KeyboardInterrupt:
-            if self.duck_config.antennas:
-                self.antennas.stop()
-            if self.duck_config.eyes:
-                self.eyes.stop()
-            if self.duck_config.projector:
-                self.projector.stop()
-            self.feet_contacts.stop()
-
-        if self.save_obs:
-            pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
-        print("TURNING OFF")
+            self._stop.set()
+        finally:
+            self.shutdown()
+            if self.save_obs:
+                pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
+            print("TURNING OFF")
 
 
 if __name__ == "__main__":

@@ -76,7 +76,7 @@ Pour émuler le comportement manette physique, l’app Android applique la même
 
 ## UI Piloter (APK 1.3.23)
 
-Libellés tablette → `ControllerFrame`. Consommateur prévu : `v2_rl_walk_mujoco.py` via `get_last_command()`. **D-031 :** lancement marche = **action UI**, pas le boot GATT ; **pas encore câblé**. Pause (`buttons.A`) = pause d’une session déjà active, pas le start. Contrat d’activation (message dédié vs champ existant) = lot d’implémentation.
+Libellés tablette → `ControllerFrame`. Consommateur : `v2_rl_walk_mujoco.py` via `AndroidBridgeController.get_last_command()` **pendant une session marche**. **D-031 :** bouton **Marche / Arrêter** dans l’en-tête **Piloter** (à côté du titre). Pause (`buttons.A`) = pause d’une session déjà active, pas le start.
 
 Disposition : une rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** (G à gauche, D à droite) ; sticks **Marche** (gauche) et **Rotation** (droit) alignés en dessous.
 
@@ -297,6 +297,33 @@ Réponses RX :
 ```
 
 `accepted: false` : déjà en cours, preset inconnu, bus occupé, etc.
+
+### Session marche (D-031)
+
+Message **dédié**, **pas** un `ControllerFrame`, **pas** `type: demo`. Le boot GATT **ne** lance **pas** `RLWalk`. Un seul process : le GATT démarre/arrête la boucle dans le même programme. USB Waveshare **exclusif** pendant la session (D-028).
+
+```json
+{ "type": "walk", "v": 1, "action": "start" }
+{ "type": "walk", "v": 1, "action": "stop" }
+{ "type": "walk", "v": 1, "action": "status" }
+```
+
+| `action` | Effet |
+|----------|--------|
+| `start` | Arrête une démo si besoin, pause le poll STS, crée `RLWalk` (couple 14 axes), lit le pad tablette. Refus si déjà en cours, pad absent, `.onnx` ou `onnxruntime` manquant. |
+| `stop` | Arrêt boucle, couple off, USB rendu au poll STS. |
+| `status` | `walk_state`. |
+
+Réponses RX :
+
+```json
+{ "type": "walk_ack", "v": 1, "accepted": true, "action": "start", "running": true, "message": "Marche : couple ON — robot au sol" }
+{ "type": "walk_state", "v": 1, "running": true, "phase": "run", "message": "" }
+```
+
+Pendant une session : `ControllerFrame` **consommé** par la marche. Démo et Tests **refusés**. Halt arrête d’abord la marche. Pause (A) / Stop (estop) inchangés **dans** la session.
+
+Politique : `BDX_ONNX_PATH` ou `~/BEST_WALK_ONNX_2.onnx` ou `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. Extra pip `[rl]` requis. **Pas** au boot.
 
 ### Santé Pi (Monitoring)
 

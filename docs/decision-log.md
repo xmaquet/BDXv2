@@ -428,6 +428,8 @@ Lorsque la **marche** sera disponible, le **USB du Pi** doit être **100 % consa
 
 **À l’intégration marche :** télémétrie et démo **cèdent** le port (même schéma que `sts.pause()`). Un seul maître : la marche.
 
+**Avancement (2026-12-23) :** `WalkMode` pause le poll STS à `start`, le reprend à `stop` ; démo refusée pendant la session.
+
 ---
 
 ## D-029 — Switchs pieds : GPIO BDXv2 (inversé vs upstream)
@@ -485,12 +487,11 @@ La marche **démarre uniquement** sur une **action UI explicite** de l’opérat
 - Stop Piloter = `safety.estop` = trame **neutre**, pas halt.
 - Pause (`buttons.A`) = pause **d’une session marche déjà active** (comportement actuel de `RLWalk`). Ce n’est **pas** le bouton « lancer la marche ».
 
-**Pas tranché ici (lot d’implémentation) :**
-- où dans l’UI (carte accueil vs contrôle dans **Piloter**) ;
-- le message de contrat (dédié vs réemploi d’un champ `ControllerFrame`) ;
-- un process unique vs pont GATT ↔ `RLWalk`.
+**UI (2026-12-23, PO) :** bouton dans l’écran **Piloter**, en haut **à côté du titre**. Libellés : **Marche** / **Arrêter**. Confirmation avant couple ON.
 
-**Recommandation (pas une décision) :** contrôle dédié lancer / arrêter la session marche ; au boot, **pas** de couple locomotion (`hwi.turn_on()` de `RLWalk.start()`). `start_paused` ne suffit pas à lui seul : même en pause, `RLWalk.__init__` allume déjà le couple.
+**Contrat :** `{ "type": "walk", "v": 1, "action": "start"|"stop"|"status" }` — voir `protocol.md`. Pas un champ `ControllerFrame`. Pause (A) inchangée.
+
+**Implémentation (lot câblage) :** un process — le GATT démarre/arrête `RLWalk` dans le même programme, pad = `AndroidBridgeController`. USB cédé (D-028) à l’activation.
 
 ---
 
