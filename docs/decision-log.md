@@ -147,7 +147,7 @@ Le mode test est le premier objectif logiciel après que le Pi soit installé et
 
 L’opérateur a réalisé un **HAT** pour le Pi Zero 2W.
 
-Les lumières (yeux, projecteur) sont commutées via des **2N2222**. Les **broches GPIO restent celles d’origine** du runtime (`eyes.py` : D23 / D24 ; `projector.py` : D25).
+Les lumières (yeux, projecteur) sont commutées via des **2N2222**. Les **broches GPIO restent celles d’origine** du runtime (`eyes.py` : D23 / D24 ; `projector.py` : D25). **Pieds :** mapping **D-029** (pas le câblage upstream Open Duck Mini).
 
 Les **servos d’oreilles** (antennes) sont branchés.
 
@@ -408,6 +408,42 @@ Quand le BDX est **sur son support** (pas en marche), l’app lance un **mode d�
 **UI :** carte d’accueil **Mode démo**.
 
 **Avancement (2026-09-05) :** correctif cou coincé en arrière (servo 30) dans `ble_demo.py`. Self-test : toutes les keyframes `neck_pitch == rest`.
+
+---
+
+## D-028 — USB Waveshare exclusif dès que la marche existe
+
+**Statut :** adoptée (2026-09-13, PO) — **contrainte d’intégration lot 4, ne pas coder maintenant**.
+
+Lorsque la **marche** sera disponible, le **USB du Pi** doit être **100 % consacré** à l’adaptateur **Waveshare** (bus STS, `/dev/ttyACM0`). Pas d’autre périphérique USB en concurrence. Pas de **deuxième client logiciel** sur ce port en même temps que la locomotion (`RLWalk` / `HWI`).
+
+**Aujourd’hui (hors marche), accès produit justifiés :**
+
+1. **Télémétrie accueil** — `StsBusMonitor` (pyserial, poll **30 s**) : badges 14/14 et tension bus. C’est la seule raison d’ouvrir le Waveshare au boot GATT, sans commander les servos.
+2. **Mode démo (D-027)** — `rustypot` / tête 30–33. Le poll STS est **déjà mis en pause** pour libérer le port.
+
+**N’utilisent pas le Waveshare :** Tests, hello, yeux, projecteur, antennes (GPIO / PWM), HP (I2S), BLE, Wi‑Fi, `{type:sys}`, halt.
+
+**Banc seulement (pas le produit) :** scripts SSH (`scan_sts_servos`, offsets, configure, etc.).
+
+**À l’intégration marche :** télémétrie et démo **cèdent** le port (même schéma que `sts.pause()`). Un seul maître : la marche.
+
+---
+
+## D-029 — Switchs pieds : GPIO BDXv2 (inversé vs upstream)
+
+**Statut :** adoptée (2026-12-23, PO) — vérifié sur le robot.
+
+`feet_contacts.py` (Open Duck Mini upstream) : gauche `board.D22`, droit `board.D27`, pull-up, appui = niveau bas.
+
+**Câblage réel BDXv2** (appui pied **droit** physique → GPIO 22 ; **gauche** → GPIO 27) :
+
+| Pied | BCM | `board` |
+|------|-----|---------|
+| Gauche | 27 | `D27` |
+| Droit | 22 | `D22` |
+
+Ne pas « corriger » le HAT : le logiciel suit le robot. Source : `mini_bdx_runtime/feet_contacts.py`.
 
 ---
 

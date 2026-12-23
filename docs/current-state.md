@@ -1,6 +1,6 @@
 # État actuel — BDXv2
 
-Dernière mise à jour : 2026-09-05 (démo : cou 30 au repos gravité ; GATT après SIGKILL).
+Dernière mise à jour : 2026-12-23 (switchs pieds D-029 ; démo tête ±20° ; calage jambes/tête sur le Pi).
 
 ## Situation du projet
 
@@ -48,9 +48,13 @@ Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitori
 
 IDs 10–14, 20–24, 30–33 programmés (FT SCServo Debug). Bus lu depuis le GATT (pyserial, pas rustypot pour la télémétrie accueil).
 
-**Offsets logiciels :** `~/duck_config.json` sur le Pi = **tous à 0**, identique au modèle GitHub `Open_Duck_Mini_Runtime/example_config.json`. **Volontaire (2026-08-30, PO)** : le zéro mécanique a été posé dans le logiciel Feetech, donc pas de correction runtime. Le script interactif reste là si un axe doit être repris plus tard.
+**Waveshare USB (D-028) :** aujourd’hui le port sert à (1) la télémétrie accueil (poll 30 s) et (2) la démo tête (le poll s’arrête alors). Tests / hello / accessoires GPIO **n’y touchent pas**. Dès que la marche existe : USB **100 %** Waveshare, un seul client (la locomotion). **Pas de code** maintenant.
 
-Ce n’est pas encore le zéro marche / la locomotion.
+**Offsets logiciels :** `~/duck_config.json` **sur le Pi** (pas le `example_config.json` Git). Recalage **2026-12-23** : tête 30–33 + jambes (sauf yaw 10/20, horns peu accessibles). `find_soft_offsets` à la pose zéro visuelle ; `init_pos` = accroupie marche (commandée, pas un second calage).
+
+**Switchs pieds (D-029) :** validés. Gauche = BCM **27**, droit = BCM **22** (inversé vs Open Duck Mini upstream). Pull-up, appui = bas.
+
+Ce n’est pas encore la locomotion.
 
 ## Audio
 
@@ -99,7 +103,9 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 - D-026 à terme : runtime BDXv2 **sous** `pi-setup/` ; `Open_Duck_Mini_Runtime/` reste en référence. **Ne pas migrer maintenant.**
 - D-024 reste : `ENERGY_PROBLEM`, hello idle `random_sounds/`, sons Wi‑Fi **en session**.
 - D-025 plus tard : liste + choix de robot + mémoire d’adresse (noms `--name` distincts).
-- Offsets STS interactifs seulement si un axe dérive (zéro Feetech = offsets 0).
+- D-028 à l’intégration marche : USB exclusif Waveshare ; poll STS et démo cèdent le port.
+- Offsets STS : source = `~/duck_config.json` sur le Pi (recalage 2026-12-23).
+- D-029 : pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 
 ### REMPLACER
 

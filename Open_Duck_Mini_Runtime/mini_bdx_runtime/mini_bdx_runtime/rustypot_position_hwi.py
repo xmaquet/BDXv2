@@ -113,13 +113,18 @@ class HWI:
         return self._wrap_pi(self.joints_offsets[joint_name])
 
     def bus_from_software(self, joint_name: str, software: float) -> float:
-        return self._wrap_pi(
+        return self._clamp_pi(
             self._joint_sign(joint_name) * software + self._offset_bus(joint_name)
         )
 
     @staticmethod
     def _wrap_pi(angle: float) -> float:
         return (angle + math.pi) % (2 * math.pi) - math.pi
+
+    @staticmethod
+    def _clamp_pi(angle: float) -> float:
+        """Sature dans [−π, π]. Ne pas wrapper : π+δ → −π+δ envoie le STS par le long chemin (~360°) et casse les brides."""
+        return max(-math.pi, min(math.pi, angle))
 
     @staticmethod
     def _closest_bus_goal(current_bus: float, target_bus: float) -> float:
@@ -162,8 +167,7 @@ class HWI:
                 goal -= 2 * math.pi
             while goal - current < -math.pi:
                 goal += 2 * math.pi
-        # rustypot / STS3215 clampent hors (−π, π] :  π+δ  restait coincé à π.
-        return self._wrap_pi(goal)
+        return self._clamp_pi(goal)
 
     def set_position(self, joint_name, pos):
         """

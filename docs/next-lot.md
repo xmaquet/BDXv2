@@ -77,8 +77,10 @@ L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). La co
 
 **IMU :** découvrir les scripts existants (`raw_imu.py` = marche ; `calibrate_imu.py` ; `imu_server` / `imu_client`). Vérification **quand le BDX est on**. **Maintenant : robot off (accus)** — ne rien lancer.
 
+**USB Waveshare (D-028) :** dès que la marche existe, le USB est **exclusif** au Waveshare / locomotion. Pas de poll STS ni de démo en parallèle sur `/dev/ttyACM0`. **Ne pas coder** tant que le lot marche n’est pas ouvert.
+
 **Hors périmètre immédiat de ce lot :** coder avant que le PO ait compris le processus et adapté l’UI.
 
 ---
 
-**Prochaine étape recommandée :** `git pull` Pi + SIGKILL GATT + **Couper / Connecter** BLE ; valider Curieux (cou 30). APK Git **1.3.27**. **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.
+**Prochaine étape recommandée :** `git pull` Pi + SIGKILL GATT + **Couper / Connecter** BLE ; valider Curieux (cou 30). APK Git **1.3.27**. **Pas** le lot 2. **Pas** D-025 / D-026 / D-028 / reste D-024.

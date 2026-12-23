@@ -66,6 +66,7 @@ def main() -> int:
     ap.add_argument("--steps", type=int, default=9)
     ap.add_argument("--skip-range", action="store_true")
     ap.add_argument("--hold", type=float, default=600.0, help="Maintien centre (s), 0 = pas de hold")
+    ap.add_argument("--move-s", type=float, default=4.0, help="Durée de rampe vers le milieu (s)")
     ap.add_argument("--kp", type=int, default=16)
     args = ap.parse_args()
 
@@ -93,8 +94,8 @@ def main() -> int:
         if not args.skip_range:
             test_range(hwi, sid, joint, args.range_min, args.range_max, args.steps)
             print("")
-        print(f"→ Position milieu raw 2048 (0 rad rustypot)…")
-        after = move_bus(hwi, sid, CENTER, duration=4.0)
+        print(f"→ Position milieu raw 2048 (0 rad rustypot), rampe {args.move_s:.1f} s…")
+        after = move_bus(hwi, sid, CENTER, duration=max(0.5, args.move_s))
         sw = hwi.software_from_bus(joint, after)
         print(f"  bus={after:.4f} rad  software={sw:+.4f} rad")
         if args.hold > 0:

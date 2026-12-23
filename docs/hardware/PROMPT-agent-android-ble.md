@@ -37,6 +37,7 @@ Tu possèdes ce volet de bout en bout : UI, plugin natif, contrat, serveur Pi. T
 - **D-007** : v1 actionnable depuis la tablette = yeux, projecteur, HP, antennes. L’arrêt système **n’en fait pas partie**.
 - **D-010** (amendée) : Tests = sous-menu app ; « normal » = commandes / expressions hors menu Tests (dont parallèle marche plus tard).
 - **D-011** : HAT 2N2222, GPIO d’origine (yeux D23/D24, projecteur D25, antennes PWM D12/D13). Polarité **active-high vérifiée** au banc SSH.
+- **D-029** : pieds gauche BCM 27, droit BCM 22 (`feet_contacts.py`).
 - **D-020** : pas d’install complète Pi maintenant ; développer et tester sur le banc existant. Réinstall possible en fin de cycle.
 - **D-022** : UI produit **native** ; WebView / proto Figma abandonnés comme surface ; accueil à menus ; vidéo hors BLE, deux temps (affichage puis IA tablette).
 - **D-023** : carte **Monitoring** ; Wi‑Fi robot via BLE (`type: wifi`) ; santé Pi `{type:sys}` (poll seulement si l’écran est ouvert). Vidéo reste hors BLE. Deploy Pi = `enable_wifi_sudo.sh` + git pull, hors `pi-setup/install.sh`. **Déjà sur le banc.**

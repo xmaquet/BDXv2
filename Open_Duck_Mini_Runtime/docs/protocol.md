@@ -211,6 +211,10 @@ Télémétrie **lente** (notification RX ~1 s, pas un `ControllerFrame`). Tensio
 
 `sts` : un objet par ID (ordre runtime 20–24, 30–33, 10–14). `ok` = le servo a répondu. Polling bus **30 s**.
 
+**D-028 :** ce poll (et la démo tête) sont les seuls accès produit au Waveshare **hors marche**. Dès que la marche est active : USB **exclusif** locomotion ; poll et démo libèrent `/dev/ttyACM0`.
+
+**D-029 :** switchs pieds (GPIO, pas BLE) — gauche BCM **27**, droit BCM **22** (`feet_contacts.py`). Câblage BDXv2 **inversé** vs Open Duck Mini upstream (D22/D27). Pull-up ; appui = niveau bas.
+
 `sts_msg` si `sts_bus` est `down` : `no_lib` (pyserial/rustypot absents), `no_port` (pas d’adaptateur USB), `no_perm` (groupe `dialout`), `no_reply` (servos muets / pas de VIN).
 
 ### Tests accessoires (D-018)
@@ -275,12 +279,12 @@ Presets v1 :
 | `preset` | Tête | Expression | Son |
 |----------|------|------------|-----|
 | `nod` | Hochement pitch autour du repos (+0,05 rad) | Clignotement yeux | `happy1.wav` |
-| `look_around` | Yaw ±30° (±0,52 rad) | Clignotement yeux | `beep1.wav` |
+| `look_around` | Yaw ±20° (±0,35 rad) | Clignotement yeux | `beep1.wav` |
 | `curious` | Léger yaw + pitch tête au-dessus du repos ; **cou (ID 30) fixé au repos gravité** | Projecteur un flash | `lamp.wav` |
 | `idle` | **Attente** : boucle jusqu’à Stop. Première salve tout de suite, puis pause `period_s` **entre** salves. Chaque salve **mélange** une chorégraphie tête (tirage `nod` / `look_around` / `curious`) avec son / yeux / projecteur tirés à part. **Antennes : oscillation à chaque salve.** | mix + antennes | mix |
 | `idle_mix` | **Attente mix** : boucle jusqu’à Stop. Enchaîne les trois presets **complets** (`nod`, `look_around`, `curious`) dans un **ordre tiré au hasard** (sans répéter le même à cheval sur deux mélanges), avec la même pause `period_s` entre salves. **Antennes : oscillation à chaque salve.** | presets d’origine + antennes | presets d’origine |
 
-Consignes tête **clampées** (`DuckConfig` : `joints_gravity_rest`, `joints_limits_viable`). `head_roll` v1 : **[-0,35 ; +0,07] rad**. Jambes **non** commandées. `HWI.turn_on()` **interdit** (ça couple les 14 axes).
+Consignes tête **clampées** (`DuckConfig` : `joints_gravity_rest`, `joints_limits_viable`) **et** amplitude démo max **±20°** (`HEAD_AMP`) sur yaw / pitch / roll, tous presets. `joints_limits_viable` ne peut pas élargir au-delà. Cou (ID 30) : ±`NECK_AMP` autour du repos. Jambes **non** commandées. `HWI.turn_on()` **interdit** (ça couple les 14 axes).
 
 Pendant une démo : `ControllerFrame` **ignoré**. Tests accessoires **refusés**. Halt arrête d’abord la démo. Watchdog **30 s** par preset one-shot ; `idle` / `idle_mix` n’ont pas de limite de durée (Stop ou halt). Poll STS **en pause** (un seul client sur `/dev/ttyACM0`). **Cou (ID 30) :** toutes les keyframes au repos gravité ; après salve / Stop, le repos est réécrit ~0,7 s avant couple OFF.
 

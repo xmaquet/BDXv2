@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import random
 import threading
 import time
 from typing import Any
+
+# Marge avant le wrap encodeur (±π). wrap_pi(π+δ)=−π+δ faisait ~360° sur le 31.
+BUS_WRAP_MARGIN = 0.08
 
 HEAD_JOINTS = ("neck_pitch", "head_pitch", "head_yaw", "head_roll")
 HEAD_IDS = (30, 31, 32, 33)
@@ -15,8 +19,13 @@ PERIOD_DEFAULT_S = 30.0
 PERIOD_MIN_S = 5.0
 PERIOD_MAX_S = 300.0
 NECK_AMP = 0.15
-ROLL_MIN = -0.35
-ROLL_MAX = 0.07
+HEAD_AMP = math.radians(20)  # limite max démo yaw/pitch/roll, tous modes
+ROLL_MIN = -HEAD_AMP
+ROLL_MAX = HEAD_AMP
+YAW_NUDGE = HEAD_AMP
+YAW_LOOK = HEAD_AMP
+ROLL_NUDGE = HEAD_AMP
+ROLL_TILT = HEAD_AMP
 STEP_S = 0.05
 REST_HOLD_S = 0.7
 HEAD_PRESETS = ("nod", "look_around", "curious")
@@ -51,21 +60,48 @@ def reshuffle_mix(last: str | None) -> list[str]:
     return names
 
 
+def _wrap_pi(angle: float) -> float:
+    return (angle + math.pi) % (2 * math.pi) - math.pi
+
+
+def _software_keep_bus_in_range(cfg: Any, joint: str, software: float) -> float:
+    """Empêche offset+sign*software de franchir ±π (saut encodeur / bride)."""
+    offsets = getattr(cfg, "joints_offset", {}) or {}
+    signs = getattr(cfg, "joints_sign", {}) or {}
+    offset = _wrap_pi(float(offsets.get(joint, 0.0)))
+    sign = float(signs.get(joint, 1.0)) or 1.0
+    lo_bus = -math.pi + BUS_WRAP_MARGIN
+    hi_bus = math.pi - BUS_WRAP_MARGIN
+    bus = offset + sign * float(software)
+    if bus > hi_bus:
+        return (hi_bus - offset) / sign
+    if bus < lo_bus:
+        return (lo_bus - offset) / sign
+    return float(software)
+
+
+def _demo_amp(cfg: Any, joint: str) -> float:
+    """Amplitude démo : min(limite config, HEAD_AMP). La config ne peut pas élargir au-delà de 20°."""
+    lim = cfg.viable_limit(joint)
+    if lim is None:
+        return HEAD_AMP
+    return min(abs(float(lim)), HEAD_AMP)
+
+
 def clamp_head(cfg: Any, yaw: float, pitch: float, roll: float, neck: float) -> dict[str, float]:
-    yaw_lim = cfg.viable_limit("head_yaw")
-    if yaw_lim is None:
-        yaw_lim = 0.785398
-    pitch_lim = cfg.viable_limit("head_pitch")
-    if pitch_lim is None:
-        pitch_lim = 0.30
+    yaw_lim = _demo_amp(cfg, "head_yaw")
+    pitch_lim = _demo_amp(cfg, "head_pitch")
     pitch_rest = cfg.rest_software("head_pitch")
     neck_rest = cfg.rest_software("neck_pitch")
-    return {
+    pose = {
         "head_yaw": _clamp(yaw, -yaw_lim, yaw_lim),
         "head_pitch": _clamp(pitch, pitch_rest - pitch_lim, pitch_rest + pitch_lim),
         "head_roll": _clamp(roll, ROLL_MIN, ROLL_MAX),
         "neck_pitch": _clamp(neck, neck_rest - NECK_AMP, neck_rest + NECK_AMP),
     }
+    for joint in HEAD_JOINTS:
+        pose[joint] = _software_keep_bus_in_range(cfg, joint, pose[joint])
+    return pose
 
 
 def rest_pose(cfg: Any) -> dict[str, float]:
@@ -93,30 +129,30 @@ def build_timeline(cfg: Any, preset: str) -> list[dict[str, Any]]:
     if preset == "nod":
         return [
             {"t_ms": 0, "head": rest, "sound": "happy1.wav", "eyes_blink": True},
-            {"t_ms": 700, "head": clamp_head(cfg, 0.0, pr - 0.20, 0.0, nr)},
-            {"t_ms": 1400, "head": clamp_head(cfg, 0.0, pr + 0.18, 0.0, nr)},
-            {"t_ms": 2100, "head": clamp_head(cfg, 0.0, pr - 0.20, 0.0, nr)},
-            {"t_ms": 2800, "head": rest},
-            {"t_ms": 3600, "head": rest, "eyes_blink": False},
+            {"t_ms": 1100, "head": clamp_head(cfg, YAW_NUDGE, pr - HEAD_AMP, ROLL_NUDGE, nr)},
+            {"t_ms": 2200, "head": clamp_head(cfg, -YAW_NUDGE, pr + HEAD_AMP, -ROLL_TILT, nr)},
+            {"t_ms": 3300, "head": clamp_head(cfg, YAW_NUDGE, pr - HEAD_AMP, ROLL_NUDGE, nr)},
+            {"t_ms": 4200, "head": rest},
+            {"t_ms": 5200, "head": rest, "eyes_blink": False},
         ]
     if preset == "look_around":
         return [
             {"t_ms": 0, "head": rest, "sound": "beep1.wav", "eyes_blink": True},
-            {"t_ms": 1100, "head": clamp_head(cfg, 0.52, pr, 0.0, nr)},
-            {"t_ms": 2200, "head": clamp_head(cfg, -0.52, pr, 0.0, nr)},
-            {"t_ms": 3300, "head": rest},
-            {"t_ms": 4200, "head": rest, "eyes_blink": False},
+            {"t_ms": 1600, "head": clamp_head(cfg, YAW_LOOK, pr, ROLL_NUDGE, nr)},
+            {"t_ms": 3200, "head": clamp_head(cfg, -YAW_LOOK, pr, -ROLL_TILT, nr)},
+            {"t_ms": 4600, "head": rest},
+            {"t_ms": 5600, "head": rest, "eyes_blink": False},
         ]
     if preset == "curious":
         return [
             {"t_ms": 0, "head": rest, "sound": "lamp.wav", "projector": True},
             {
-                "t_ms": 800,
-                "head": clamp_head(cfg, 0.30, pr + 0.15, 0.0, nr),
+                "t_ms": 1400,
+                "head": clamp_head(cfg, YAW_LOOK, pr + HEAD_AMP, ROLL_TILT, nr),
             },
-            {"t_ms": 1800, "head": clamp_head(cfg, 0.30, pr + 0.15, 0.0, nr), "projector": False},
-            {"t_ms": 2800, "head": rest},
-            {"t_ms": 3600, "head": rest},
+            {"t_ms": 2400, "head": clamp_head(cfg, -YAW_NUDGE, pr + HEAD_AMP, -ROLL_NUDGE, nr), "projector": False},
+            {"t_ms": 3800, "head": rest},
+            {"t_ms": 4800, "head": rest},
         ]
     raise ValueError(preset)
 
@@ -475,11 +511,12 @@ def _self_test() -> None:
 
     cfg = DuckConfig(config_json_path=None, ignore_default=True)
     cfg.joints_gravity_rest = {"neck_pitch": 0.02, "head_pitch": 0.05}
-    cfg.joints_limits_viable = {"head_yaw": 0.785398, "head_pitch": 0.30}
+    cfg.joints_limits_viable = {"head_yaw": 0.785398, "head_pitch": 0.523599}
     pose = clamp_head(cfg, 2.0, 2.0, 0.5, 1.0)
-    assert pose["head_yaw"] <= 0.785398 + 1e-9
-    assert pose["head_pitch"] <= 0.05 + 0.30 + 1e-9
+    assert pose["head_yaw"] <= HEAD_AMP + 1e-9
+    assert pose["head_pitch"] <= 0.05 + HEAD_AMP + 1e-9
     assert pose["head_roll"] <= ROLL_MAX + 1e-9
+    assert abs(pose["head_yaw"]) <= math.radians(20) + 1e-9
     pose2 = clamp_head(cfg, 0.0, 0.05, -1.0, 0.02)
     assert pose2["head_roll"] >= ROLL_MIN - 1e-9
     rest = rest_pose(cfg)
@@ -494,9 +531,15 @@ def _self_test() -> None:
             continue
         tl = build_timeline(cfg, name)
         assert tl and tl[0]["head"]["head_pitch"] == rest["head_pitch"]
+        yaw_moved = any(abs(ev["head"]["head_yaw"] - rest["head_yaw"]) > 1e-6 for ev in tl)
+        roll_moved = any(abs(ev["head"]["head_roll"] - rest["head_roll"]) > 1e-6 for ev in tl)
+        assert yaw_moved and roll_moved
         for ev in tl:
             h = ev["head"]
             assert abs(h["neck_pitch"] - rest["neck_pitch"]) < 1e-9
+            assert abs(h["head_yaw"] - rest["head_yaw"]) <= HEAD_AMP + 1e-9
+            assert abs(h["head_roll"] - rest["head_roll"]) <= HEAD_AMP + 1e-9
+            assert abs(h["head_pitch"] - rest["head_pitch"]) <= HEAD_AMP + 1e-9
             reclamped = clamp_head(cfg, h["head_yaw"], h["head_pitch"], h["head_roll"], h["neck_pitch"])
             for k in HEAD_JOINTS:
                 assert abs(h[k] - reclamped[k]) < 1e-9
@@ -506,6 +549,9 @@ def _self_test() -> None:
         for ev in mix:
             h = ev["head"]
             assert abs(h["neck_pitch"] - rest["neck_pitch"]) < 1e-9
+            assert abs(h["head_yaw"] - rest["head_yaw"]) <= HEAD_AMP + 1e-9
+            assert abs(h["head_roll"] - rest["head_roll"]) <= HEAD_AMP + 1e-9
+            assert abs(h["head_pitch"] - rest["head_pitch"]) <= HEAD_AMP + 1e-9
             reclamped = clamp_head(cfg, h["head_yaw"], h["head_pitch"], h["head_roll"], h["neck_pitch"])
             for k in HEAD_JOINTS:
                 assert abs(h[k] - reclamped[k]) < 1e-9
@@ -516,6 +562,11 @@ def _self_test() -> None:
     assert st["type"] == "demo_state" and st["running"] is False
     bad = demo.request({"type": "demo", "v": 1, "action": "start", "preset": "nope"})
     assert bad["accepted"] is False
+    cfg.joints_offset["head_pitch"] = 3.09
+    hot = clamp_head(cfg, 0.0, 0.35, 0.0, 0.02)
+    bus = 3.09 + hot["head_pitch"]
+    assert bus <= math.pi - BUS_WRAP_MARGIN + 1e-9
+    assert hot["head_pitch"] < 0.35
     print("ble_demo self-test OK")
 
 

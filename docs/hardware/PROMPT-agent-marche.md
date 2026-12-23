@@ -27,7 +27,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 ## Lire d’abord
 
 - `AGENTS.md`
-- `docs/decision-log.md` (**D-003**, **D-006**, **D-010**, **D-014**, **D-015**, **D-018**, **D-020**, **D-021**, **D-022**)
+- `docs/decision-log.md` (**D-003**, **D-006**, **D-010**, **D-014**, **D-015**, **D-018**, **D-020**, **D-021**, **D-022**, **D-027**, **D-028**)
 - `docs/current-state.md`
 - `docs/next-lot.md` (lot 4)
 - `Open_Duck_Mini_Runtime/docs/protocol.md` (surtout `ControllerFrame`, **UI Piloter**, `AndroidBridgeController`)
@@ -73,8 +73,8 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
    Lister les fichiers avec leur rôle en une phrase chacun.
 
 3. **Comportement des servos si on « active la marche »**  
-   Couple, PID tête vs jambes, pose init, collision possible avec le polling STS de l’accueil GATT (même `/dev/ttyACM0` ?).  
-   Que se passe-t-il si deux process parlent au bus ?
+   Couple, PID tête vs jambes, pose init.  
+   **D-028 (PO) :** dès que la marche existe, le USB est **100 % Waveshare** — un seul client (`RLWalk` / `HWI`). Le poll accueil (`StsBusMonitor`) et la démo (`ble_demo`, déjà `sts.pause()`) **doivent céder** `/dev/ttyACM0`. Ne pas inventer un second accès concurrent.
 
 4. **Câblage GATT**  
    Aujourd’hui : tablette → TX → `VirtualJoystickState` → `AndroidBridgeController.get_last_command()` **dans le process GATT**.  

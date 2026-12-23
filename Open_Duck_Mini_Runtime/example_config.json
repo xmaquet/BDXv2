@@ -32,6 +32,6 @@
     },
     "joints_limits_viable": {
         "head_yaw": 0.785398,
-        "head_pitch": 0.30
+        "head_pitch": 0.523599
     }
 }

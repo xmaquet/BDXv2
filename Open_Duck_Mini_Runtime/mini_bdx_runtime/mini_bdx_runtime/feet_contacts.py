@@ -2,8 +2,9 @@ import board
 import digitalio
 import time
 
-LEFT_FOOT_PIN = board.D22
-RIGHT_FOOT_PIN = board.D27
+# Câblage robot : pied droit → BCM22, pied gauche → BCM27 (vérifié 2026-12-23).
+LEFT_FOOT_PIN = board.D27
+RIGHT_FOOT_PIN = board.D22
 
 class FeetContacts:
     def __init__(self):

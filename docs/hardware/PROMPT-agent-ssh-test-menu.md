@@ -33,6 +33,7 @@ Tu ne flashes pas l’OS. Tu ne construis pas l’APK. Tu ne programmes pas les 
 - **D-016** : menu SSH + mini-scripts ; **hors UI** ; **hors marche** ; **hors STS3215**.
 - **D-007** : accessoires v1 = yeux, projecteur, haut-parleur, antennes.
 - **D-011** : HAT 2N2222, GPIO **d’origine** — yeux D24 / D23, projecteur D25, antennes PWM D13 / D12 (`eyes.py`, `projector.py`, `antennas.py`).
+- **D-029** : switchs pieds — gauche BCM **27**, droit BCM **22** (`feet_contacts.py`). Pas le mapping upstream D22/D27.
 - Les **oreilles** sont des SG90 PWM, pas des Feetech. Elles **sont** dans ce banc. Les 14 STS3215 du corps/tête **ne le sont pas**.
 
 ## Périmètre OUI
