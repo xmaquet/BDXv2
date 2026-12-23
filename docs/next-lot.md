@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-08-30.
+Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (IMU D-030).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -18,7 +18,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 1 — Réinstall OS Pi Zero 2W
 
-**Statut :** fait (2026-08-25). SSH `bdxv2` ; IP DHCP récente **`10.160.173.117`** (2026-09-05).
+**Statut :** fait (2026-08-25). SSH `bdxv2` ; IP DHCP récente **`192.168.1.111`** (2026-12-23).
 
 ---
 
@@ -75,7 +75,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 L’écran **Piloter** envoie déjà `ControllerFrame` v1 (`protocol.md`). La consommation par `RLWalk` / GATT et le **moment d’activation** (init vs UI) sont **à trancher par le PO** après explication.
 
-**IMU :** découvrir les scripts existants (`raw_imu.py` = marche ; `calibrate_imu.py` ; `imu_server` / `imu_client`). Vérification **quand le BDX est on**. **Maintenant : robot off (accus)** — ne rien lancer.
+**IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. Reste plus tard : calib NDOF (`calibrate_imu.py`). `imu_server` / `imu.py` = autre API, pas la marche.
 
 **USB Waveshare (D-028) :** dès que la marche existe, le USB est **exclusif** au Waveshare / locomotion. Pas de poll STS ni de démo en parallèle sur `/dev/ttyACM0`. **Ne pas coder** tant que le lot marche n’est pas ouvert.
 

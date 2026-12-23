@@ -175,7 +175,7 @@ Les scripts existants sont un point de départ (**ADAPTER**, pas réécrire sans
 
 Une fois l’OS réinstallé, l’agent se connecte au Pi en **SSH** pour piloter installation, tests et actions.
 
-**Avancement (2026-08-25) :** OS posé ; SSH joignable. IP **DHCP** : **2026-09-05 `10.160.173.117`** (auparavant `192.168.10.132`, `192.168.10.131`). La clause « pas de SSH avant l’OS » est **satisfaite**.
+**Avancement (2026-08-25) :** OS posé ; SSH joignable. IP **DHCP** : **2026-12-23 `192.168.1.111`** (auparavant `10.160.173.117`, `192.168.10.132`, `192.168.10.131`). La clause « pas de SSH avant l’OS » est **satisfaite**.
 
 ---
 
@@ -444,6 +444,31 @@ Lorsque la **marche** sera disponible, le **USB du Pi** doit être **100 % consa
 | Droit | 22 | `D22` |
 
 Ne pas « corriger » le HAT : le logiciel suit le robot. Source : `mini_bdx_runtime/feet_contacts.py`.
+
+---
+
+## D-030 — IMU BNO055 montée à l’envers (`imu_upside_down: true`)
+
+**Statut :** adoptée (2026-12-23, PO) — vérifié sur le robot.
+
+Montage : sous le corps, à l’opposé du Waveshare, connecteurs vers l’avant — comme les photos du guide (`Open_Duck_Mini/docs/assembly_guide.md`, section *Mount the IMU*, montage documenté *upside down*).
+
+**Canon marche :** `mini_bdx_runtime/raw_imu.py` (gyro + accéléro, I2C). Ne pas confondre avec `imu.py` (quaternion, `imu_server`).
+
+**Flag :** `imu_upside_down` = **`true`** dans `~/duck_config.json` **sur le Pi** (pas le `example_config.json` Git, qui reste `false` comme défaut générique).
+
+**Preuves (2026-12-23), script marche, robot sur support :**
+
+| Flag | Accel repos (approx.) |
+|------|------------------------|
+| `false` | Z ≈ **−9,6** |
+| `true` | Z ≈ **+9,6** ; Y change de signe ; X inchangé |
+
+Inclinaison **tout le robot** nez vers le sol (`true`) : X monte (2,2 → 7–9), Z baisse (9,6 → 6–7). X = avant, Z = haut.
+
+**I2C :** `dtparam=i2c_arm=on` dans `/boot/firmware/config.txt` ; `/dev/i2c-1` présent. Extra venv `adafruit-circuitpython-bno055` (et deps typing) requis pour `raw_imu.py`.
+
+**Pas fait :** calibration NDOF (`calibrate_imu.py` / `imu_calib_data.pkl`). La marche peut tourner non calibrée ; calib = raffinement ultérieur.
 
 ---
 

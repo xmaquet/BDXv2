@@ -57,6 +57,8 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 - **D-021** : halt = message dédié, pas un bouton marche. Estop = trame **neutre**, pas halt Linux.
 - L’écran **Piloter** envoie déjà `ControllerFrame` v1 (mapping dans `protocol.md`). La marche **n’est pas** lancée depuis l’app aujourd’hui.
 - `bdx-ble-robot` au boot : GATT + hello + télémétrie STS. **Il ne lance pas** `RLWalk`.
+- **D-029** : switchs pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
+- **D-030** : IMU montée à l’envers ; `~/duck_config.json` Pi `imu_upside_down: true` ; canon `raw_imu.py` ; I2C ARM on. Ne pas retrancher le flag. Calib NDOF = plus tard.
 
 ## Ce que tu dois découvrir et expliquer au PO
 
@@ -89,10 +91,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 6. **UI Android**  
    S’appuyer sur **Piloter** et `protocol.md`. Proposer comment « activer la marche » s’intégrerait (carte accueil ? toggle Piloter ?) **sans coder**. Toute évolution de contrat = proposition dans `protocol.md`, pas un faux bouton Xbox.
 
-7. **IMU (à vérifier quand le BDX est on — pas maintenant)**  
-   La politique lit l’orientation via `Imu` dans `v2_rl_walk_mujoco.py` (`raw_imu`, I2C BNO055, `imu_upside_down` dans `duck_config`).  
-   Expliquer : quel module est **canon marche** vs héritage ; à quoi servent `calibrate_imu.py`, `imu_server` / `imu_client`, et le `__main__` des modules ; prérequis (I2C, extra `[hardware]` / Blinka déjà au banc, groupe `i2c`).  
-   **Exploiter les scripts existants** pour un test lecture / calibration quand le PO allumera le robot. **Ne pas les lancer** tant que le BDX est off (accus en charge). Ne pas inventer un nouvel outil IMU au premier lot.
+7. **IMU (D-030, 2026-12-23) :** sens **validé**. Canon `raw_imu` ; flag Pi **`true`**. `imu.py` / `imu_server` = autre API. Calib NDOF **pas faite**. Ne pas inventer un outil IMU ; ne pas retrancher le flag.
 
 ## Périmètre OUI (cette séance)
 

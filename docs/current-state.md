@@ -1,12 +1,12 @@
 # État actuel — BDXv2
 
-Dernière mise à jour : 2026-12-23 (switchs pieds D-029 ; démo tête ±20° ; calage jambes/tête sur le Pi).
+Dernière mise à jour : 2026-12-23 (IMU D-030 ; switchs pieds D-029 ; démo tête ±20° ; calage jambes/tête sur le Pi).
 
 ## Situation du projet
 
 **Brownfield cadrée.** Dépôt : [https://github.com/xmaquet/BDXv2](https://github.com/xmaquet/BDXv2) — branche `main`.
 
-Le Pi Zero 2W a un **OS Lite 64-bit**. SSH : user / hostname `bdxv2`. IP **DHCP** : constatée **2026-09-05 : `10.160.173.117`** (auparavant `192.168.10.132`, puis `192.168.10.131`). Clone `~/BDXv2` : `git pull --ff-only` après chaque push runtime. Venv banc conservé.
+Le Pi Zero 2W a un **OS Lite 64-bit**. SSH : user / hostname `bdxv2`. IP **DHCP** : constatée **2026-12-23 : `192.168.1.111`** (auparavant `10.160.173.117`, `192.168.10.132`, `192.168.10.131`). Clone `~/BDXv2` : `git pull --ff-only` après chaque push runtime. Venv banc conservé.
 
 Le robot sert de **banc de dev** (D-020). L’install complète `pi-setup/install.sh` est **écrite, pas exécutée**.
 
@@ -53,6 +53,8 @@ IDs 10–14, 20–24, 30–33 programmés (FT SCServo Debug). Bus lu depuis le G
 **Offsets logiciels :** `~/duck_config.json` **sur le Pi** (pas le `example_config.json` Git). Recalage **2026-12-23** : tête 30–33 + jambes (sauf yaw 10/20, horns peu accessibles). `find_soft_offsets` à la pose zéro visuelle ; `init_pos` = accroupie marche (commandée, pas un second calage).
 
 **Switchs pieds (D-029) :** validés. Gauche = BCM **27**, droit = BCM **22** (inversé vs Open Duck Mini upstream). Pull-up, appui = bas.
+
+**IMU (D-030) :** BNO055 sous le corps, montage à l’envers. `~/duck_config.json` Pi : `imu_upside_down` = **`true`**. I2C ARM on (`/dev/i2c-1`). Lecture `raw_imu.py` validée (repos Z ≈ +9,6 ; inclinaison avant → X monte). Pas de calib NDOF. GATT n’utilise pas l’IMU.
 
 Ce n’est pas encore la locomotion.
 
@@ -106,6 +108,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 - D-028 à l’intégration marche : USB exclusif Waveshare ; poll STS et démo cèdent le port.
 - Offsets STS : source = `~/duck_config.json` sur le Pi (recalage 2026-12-23).
 - D-029 : pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
+- D-030 : `imu_upside_down` = **true** sur le Pi (`raw_imu.py`).
 
 ### REMPLACER
 
