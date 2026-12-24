@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from mini_bdx_runtime.ble_walk import WalkMode, resolve_onnx_path
+from mini_bdx_runtime.ble_walk import WalkMode, feet_lock_message, resolve_onnx_path
 
 
 class WalkModeTests(unittest.TestCase):
@@ -34,6 +34,44 @@ class WalkModeTests(unittest.TestCase):
         ack = w.request({"type": "walk", "v": 1, "action": "start"})
         self.assertFalse(ack["accepted"])
         self.assertIn("ONNX", ack["message"])
+
+    def test_start_refused_when_a_foot_is_up(self):
+        w = WalkMode(
+            controller=object(),
+            launch=lambda: None,
+            feet_reader=lambda: [True, False],
+        )
+        ack = w.request({"type": "walk", "v": 1, "action": "start"})
+        self.assertFalse(ack["accepted"])
+        self.assertIn("Pieds pas au sol", ack["message"])
+        self.assertEqual(ack["feet"], [True, False])
+        self.assertFalse(w.running)
+
+    def test_start_ok_when_both_feet_down(self):
+        released = threading.Event()
+
+        def launch():
+            released.wait(timeout=2)
+
+        w = WalkMode(
+            controller=object(),
+            launch=launch,
+            feet_reader=lambda: [True, True],
+        )
+        ack = w.request({"type": "walk", "v": 1, "action": "start"})
+        self.assertTrue(ack["accepted"])
+        self.assertEqual(ack["feet"], [True, True])
+        w.request({"type": "walk", "v": 1, "action": "stop"})
+        released.set()
+        deadline = time.time() + 2
+        while w.running and time.time() < deadline:
+            time.sleep(0.02)
+
+    def test_status_reports_feet(self):
+        w = WalkMode(controller=object(), feet_reader=lambda: [False, True])
+        st = w.request({"type": "walk", "v": 1, "action": "status"})
+        self.assertEqual(st["feet"], [False, True])
+        self.assertEqual(st["message"], feet_lock_message([False, True]))
 
     def test_start_stop_with_fake_launch(self):
         released = threading.Event()

@@ -4,8 +4,17 @@ import onnxruntime
 class OnnxInfer:
     def __init__(self, onnx_model_path, input_name="obs", awd=False):
         self.onnx_model_path = onnx_model_path
+        so = onnxruntime.SessionOptions()
+        so.intra_op_num_threads = 1
+        so.inter_op_num_threads = 1
+        try:
+            so.add_session_config_entry("mlas.disable_kleidiai", "1")
+        except Exception:
+            pass
         self.ort_session = onnxruntime.InferenceSession(
-            self.onnx_model_path, providers=["CPUExecutionProvider"]
+            self.onnx_model_path,
+            sess_options=so,
+            providers=["CPUExecutionProvider"],
         )
         self.input_name = input_name
         self.awd = awd

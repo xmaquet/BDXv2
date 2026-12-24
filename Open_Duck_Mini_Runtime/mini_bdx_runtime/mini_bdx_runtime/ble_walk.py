@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -42,6 +43,32 @@ def resolve_onnx_path(explicit: str | None = None) -> Path | None:
     return None
 
 
+def feet_lock_message(feet: list[bool]) -> str:
+    g = "ON" if feet[0] else "OFF"
+    d = "ON" if feet[1] else "OFF"
+    if feet[0] and feet[1]:
+        return f"Pieds au sol (G {g} · D {d})"
+    return f"Pieds pas au sol (G {g} · D {d})"
+
+
+def probe_onnxruntime() -> str | None:
+    """None = import OK. Sinon message. Isole un SIGABRT hors du process GATT."""
+    try:
+        r = subprocess.run(
+            [sys.executable, "-c", "import onnxruntime as o; print(o.__version__)"],
+            timeout=20,
+            capture_output=True,
+            text=True,
+        )
+    except subprocess.TimeoutExpired:
+        return "onnxruntime : import trop long"
+    except OSError as e:
+        return f"onnxruntime : {e}"
+    if r.returncode != 0:
+        return "onnxruntime : plantage au chargement (installer [rl] ≥ 1.32)"
+    return None
+
+
 def _close_io(obj: Any) -> None:
     if obj is None:
         return
@@ -68,12 +95,15 @@ class WalkMode:
         controller: Any = None,
         onnx_path: str | None = None,
         launch: Callable[[], None] | None = None,
+        feet_reader: Callable[[], list[bool]] | None = None,
     ) -> None:
         self.sts = sts
         self.demo = demo
         self.controller = controller
         self.onnx_path = onnx_path
         self._launch = launch
+        self._feet_reader = feet_reader
+        self._last_feet: list[bool] | None = None
         self.last_state: dict[str, Any] | None = None
         self._lock = threading.Lock()
         self._stop = threading.Event()
@@ -90,11 +120,27 @@ class WalkMode:
     def set_controller(self, controller: Any) -> None:
         self.controller = controller
 
+    def _current_feet(self) -> list[bool]:
+        if self._feet_reader is not None:
+            raw = self._feet_reader()
+            return [bool(raw[0]), bool(raw[1])]
+        from mini_bdx_runtime.feet_contacts import read_contacts
+
+        return read_contacts()
+
+    def _refresh_feet(self) -> None:
+        try:
+            self._last_feet = self._current_feet()
+        except Exception:
+            pass
+
     def request(self, obj: dict[str, Any]) -> dict[str, Any]:
         if int(obj.get("v", 0)) != 1:
             return self._ack(False, "status", "walk : version inconnue")
         action = str(obj.get("action", ""))
         if action == "status":
+            if not self._running and (self._feet_reader is not None or self._launch is None):
+                self._refresh_feet()
             return self._emit_state()
         if action == "stop":
             self.stop()
@@ -113,6 +159,17 @@ class WalkMode:
                             "start",
                             "Politique ONNX introuvable (BDX_ONNX_PATH ou BEST_WALK_ONNX_2.onnx)",
                         )
+                    ort_err = probe_onnxruntime()
+                    if ort_err:
+                        return self._ack(False, "start", ort_err)
+                if self._launch is None or self._feet_reader is not None:
+                    try:
+                        feet = self._current_feet()
+                    except Exception as e:
+                        return self._ack(False, "start", f"Pieds : lecture impossible ({e})")
+                    self._last_feet = feet
+                    if not (feet[0] and feet[1]):
+                        return self._ack(False, "start", feet_lock_message(feet))
                 self._running = True
                 self._phase = "start"
                 self._error = ""
@@ -136,19 +193,26 @@ class WalkMode:
             "running": self._running,
             "message": message,
         }
+        if self._last_feet is not None:
+            state["feet"] = list(self._last_feet)
         self.last_state = state
         return state
 
     def _emit_state(self, phase: str | None = None) -> dict[str, Any]:
         if phase is not None:
             self._phase = phase
+        message = self._error
+        if not message and not self._running and self._last_feet is not None:
+            message = feet_lock_message(self._last_feet)
         state = {
             "type": "walk_state",
             "v": 1,
             "running": self._running,
             "phase": self._phase,
-            "message": self._error,
+            "message": message,
         }
+        if self._last_feet is not None:
+            state["feet"] = list(self._last_feet)
         self.last_state = state
         return state
 

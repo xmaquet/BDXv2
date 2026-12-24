@@ -59,7 +59,7 @@ Tu ne codes **pas** au premier message. Tu ne modifies **pas** l’APK, le GATT,
 - `bdx-ble-robot` au boot : GATT + hello + télémétrie STS. **Il ne lance pas** `RLWalk`.
 - **D-029** : switchs pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 - **D-030** : IMU montée à l’envers ; `~/duck_config.json` Pi `imu_upside_down: true` ; canon `raw_imu.py` ; I2C ARM on. Ne pas retrancher le flag. Calib NDOF = plus tard.
-- **D-031** : marche = **action UI**, pas au boot. Bouton **Marche / Arrêter** dans **Piloter** (à côté du titre). `{type:walk}`. Un process GATT. Pause (A) ≠ lancer. Halt / estop inchangés.
+- **D-031** : marche = **action UI**, pas au boot. Bouton **Marche / Arrêter** dans **Piloter** (à côté du titre). `{type:walk}`. Un process GATT. **Start :** les deux switchs pieds ON (D-029) ; le Pi refuse sinon. Stop sans pieds. Pause (A) ≠ lancer. Halt / estop inchangés.
 
 ## Ce que tu dois découvrir et expliquer au PO
 

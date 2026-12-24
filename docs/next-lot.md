@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-23 (câblage marche D-031).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-24 (verrou pieds D-031).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -34,7 +34,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 3 — App Android BLE native
 
-**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.30** (Git). Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
+**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.31**. Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
 
 **Reste lot 3 :** après un SIGKILL GATT, **reconnecter** la tablette (bandeau CONNECTÉ n’implique pas un ATT vivant). Valider visuellement Curieux / Attente mix (cou pas coincé en arrière).
 
@@ -71,9 +71,9 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 4 — Commandes hors Tests (dont parallèle marche)
 
-**Statut :** **câblage écrit** (2026-12-23). **D-031 :** bouton **Marche / Arrêter** dans Piloter (à côté du titre) ; `{ "type": "walk" }` ; un process GATT. **Pas** de manette Xbox (D-018).
+**Statut :** **câblage écrit** (2026-12-23). **D-031 :** bouton **Marche / Arrêter** dans Piloter ; `{ "type": "walk" }` ; un process GATT ; **verrou 2 pieds ON** au start (2026-12-24). **Pas** de manette Xbox (D-018).
 
-**Pas encore validé sur robot :** extra pip `[rl]`, présence du `.onnx` sur le Pi, premier essai **au sol**.
+**Sur le Pi (2026-12-23) :** extra `[rl]` (`onnxruntime` 1.25.1) et `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. **Pas encore validé :** premier essai **au sol**.
 
 **IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. Reste plus tard : calib NDOF (`calibrate_imu.py`). `imu_server` / `imu.py` = autre API, pas la marche.
 
@@ -83,4 +83,4 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ---
 
-**Prochaine étape recommandée :** sur le Pi `git pull` + extra `[rl]` + copier `BEST_WALK_ONNX_2.onnx` ; SIGKILL GATT ; APK **1.3.30** ; essai **au sol** (bouton Marche). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.
+**Prochaine étape recommandée :** commit/push + pull Pi + SIGKILL GATT ; rebuild APK **1.3.31** ; essai **au sol** (les deux pieds ON, sinon refus). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.

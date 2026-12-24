@@ -347,7 +347,9 @@ public class MainActivity extends BridgeActivity {
     }
     new AlertDialog.Builder(this)
         .setTitle("Lancer la marche")
-        .setMessage("Le couple des jambes va s’allumer. Robot au sol, pas sur le support.")
+        .setMessage(
+            "Les deux pieds doivent être au sol (switchs ON). "
+                + "Le couple des jambes va s’allumer. Pas sur le support.")
         .setNegativeButton("Annuler", null)
         .setPositiveButton("Lancer", (d, w) -> sendWalk("start"))
         .show();

@@ -493,6 +493,8 @@ La marche **démarre uniquement** sur une **action UI explicite** de l’opérat
 
 **Implémentation (lot câblage) :** un process — le GATT démarre/arrête `RLWalk` dans le même programme, pad = `AndroidBridgeController`. USB cédé (D-028) à l’activation.
 
+**Verrou pieds (2026-12-24, PO) :** `start` seulement si les **deux** switchs sont ON (D-029 : appui = True, G=BCM27 D=BCM22). Le **Pi** refuse, couple pas allumé. `stop` sans condition. Un pied levé **en cours de marche** ne coupe pas (un pas est normal). Pas de bypass. Ce n’est pas une preuve « au sol dans la pièce » : compresser les deux semelles à la main passe le verrou. GPIO lus puis libérés avant que `RLWalk` ouvre `FeetContacts`.
+
 ---
 
 ## Reporté

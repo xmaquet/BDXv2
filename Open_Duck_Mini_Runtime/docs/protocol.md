@@ -76,7 +76,7 @@ Pour émuler le comportement manette physique, l’app Android applique la même
 
 ## UI Piloter (APK 1.3.23)
 
-Libellés tablette → `ControllerFrame`. Consommateur : `v2_rl_walk_mujoco.py` via `AndroidBridgeController.get_last_command()` **pendant une session marche**. **D-031 :** bouton **Marche / Arrêter** dans l’en-tête **Piloter** (à côté du titre). Pause (`buttons.A`) = pause d’une session déjà active, pas le start.
+Libellés tablette → `ControllerFrame`. Consommateur : `v2_rl_walk_mujoco.py` via `AndroidBridgeController.get_last_command()` **pendant une session marche**. **D-031 :** bouton **Marche / Arrêter** dans l’en-tête **Piloter** (à côté du titre). **Start** : les deux pieds ON (switchs). Pause (`buttons.A`) = pause d’une session déjà active, pas le start.
 
 Disposition : une rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** (G à gauche, D à droite) ; sticks **Marche** (gauche) et **Rotation** (droit) alignés en dessous.
 
@@ -310,20 +310,23 @@ Message **dédié**, **pas** un `ControllerFrame`, **pas** `type: demo`. Le boot
 
 | `action` | Effet |
 |----------|--------|
-| `start` | Arrête une démo si besoin, pause le poll STS, crée `RLWalk` (couple 14 axes), lit le pad tablette. Refus si déjà en cours, pad absent, `.onnx` ou `onnxruntime` manquant. |
+| `start` | Arrête une démo si besoin, pause le poll STS, crée `RLWalk` (couple 14 axes), lit le pad tablette. **Verrou pieds (D-031) :** les deux switchs **ON** (D-029, appui = True) **avant** couple. Refus si déjà en cours, pad absent, `.onnx` / `onnxruntime` manquant, un pied OFF, ou lecture GPIO impossible. **Stop** sans condition pieds. Un pied levé **pendant** la marche ne coupe pas. |
 | `stop` | Arrêt boucle, couple off, USB rendu au poll STS. |
 | `status` | `walk_state`. |
 
 Réponses RX :
 
 ```json
-{ "type": "walk_ack", "v": 1, "accepted": true, "action": "start", "running": true, "message": "Marche : couple ON — robot au sol" }
-{ "type": "walk_state", "v": 1, "running": true, "phase": "run", "message": "" }
+{ "type": "walk_ack", "v": 1, "accepted": true, "action": "start", "running": true, "message": "Marche : couple ON — robot au sol", "feet": [true, true] }
+{ "type": "walk_ack", "v": 1, "accepted": false, "action": "start", "running": false, "message": "Pieds pas au sol (G ON · D OFF)", "feet": [true, false] }
+{ "type": "walk_state", "v": 1, "running": false, "phase": "idle", "message": "Pieds au sol (G ON · D ON)", "feet": [true, true] }
 ```
+
+`feet` = `[gauche, droit]`. `true` = pad compressé. Autorité = Pi. Appuyer les deux semelles à la main passe le verrou (ce n’est pas une preuve « au sol dans la pièce »).
 
 Pendant une session : `ControllerFrame` **consommé** par la marche. Démo et Tests **refusés**. Halt arrête d’abord la marche. Pause (A) / Stop (estop) inchangés **dans** la session.
 
-Politique : `BDX_ONNX_PATH` ou `~/BEST_WALK_ONNX_2.onnx` ou `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. Extra pip `[rl]` requis. **Pas** au boot.
+Politique : `BDX_ONNX_PATH` ou `~/BEST_WALK_ONNX_2.onnx` ou `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. Extra pip `[rl]` : `onnxruntime>=1.32,<1.33` (**1.25.1 abort** à l’import sur Pi Zero 2W). **Pas** au boot.
 
 ### Santé Pi (Monitoring)
 

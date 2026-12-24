@@ -1,6 +1,6 @@
 # État actuel — BDXv2
 
-Dernière mise à jour : 2026-12-23 (câblage marche D-031, APK 1.3.30).
+Dernière mise à jour : 2026-12-24 (verrou pieds D-031 au start marche).
 
 ## Situation du projet
 
@@ -20,7 +20,7 @@ Le robot sert de **banc de dev** (D-020). L’install complète `pi-setup/instal
 | Banc SSH accessoires (D-016) | **Clos** — yeux, projecteur, HP, antennes validés (polarité **active-high**) |
 | IDs STS3215 (D-014) | 14 IDs **déclarés programmés** |
 | Lecture bus STS | **Validée PO** (2026-08-28) : accueil **STS OK · 7,7 V** (14/14, pyserial `/dev/ttyACM0`) |
-| Lot 3 app BLE native (D-022) | APK **1.3.30** (Git) : accueil, Piloter (**Marche** D-031), Tests, **Mode démo**, halt, Monitoring |
+| Lot 3 app BLE native (D-022) | APK **1.3.31** : accueil, Piloter (**Marche** D-031 + verrou pieds), Tests, **Mode démo**, halt, Monitoring |
 | Halt UI (D-021) | Contrat + envoi OK ; sudoers `bdx-poweroff` + wrapper **LF** (2026-09-04). `/sbin/poweroff` = lien `systemctl` |
 | Hello boot (D-008) | In-process : yeux / antennes / `happy1` ; `BLE_OKAY` ; puis **Wi‑Fi init** `WIFI_OKAY` / `WIFI_PROBLEM` |
 | Autostart GATT | `enable_ble_robot_boot.sh` (une fois). SIGTERM souvent ignoré → SIGKILL pour relancer. **Après SIGKILL :** la tablette peut rester « BLE CONNECTÉ » sur un ATT mort — Couper puis Connecter (sinon commandes muettes) |
@@ -34,15 +34,17 @@ Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitori
 
 **FAIT banc / robot :** scan/connexion GATT ; TX `ControllerFrame` ; RX notify ; Tests accessoires ; halt ; badges STS + tension ; hello boot + sons BLE/Wi‑Fi d’init **dans le dépôt et sur le clone Pi**.
 
-**Mode démo (D-027) :** presets `nod` / `look_around` / `curious` / **`idle` (Attente, mix d’effets)** / **`idle_mix` (les 3 presets en ordre aléatoire)**. **Cou (ID 30) fixé au repos gravité** dans toutes les salves (plus d’inclinaison arrière « Curieux » : le look-up passe par `head_pitch` seulement). Après salve / Stop : repos **réécrit ~0,7 s** avant couple OFF ; pendant la pause Attente, repos réécrit ~0,4 s. Pause **entre** salves : `period_s` réglable dans **Monitoring** (5–300 s, défaut 30). **Attente / Attente mix : antennes à chaque salve.** Accueil : bandeau jaune **MODE DÉMO EN COURS** tant qu’une séquence tourne. Tête 30–33. Robot **sur support**. `{ "type": "demo" }`. APK **1.3.30** (Git).
+**Mode démo (D-027) :** presets `nod` / `look_around` / `curious` / **`idle` (Attente, mix d’effets)** / **`idle_mix` (les 3 presets en ordre aléatoire)**. **Cou (ID 30) fixé au repos gravité** dans toutes les salves (plus d’inclinaison arrière « Curieux » : le look-up passe par `head_pitch` seulement). Après salve / Stop : repos **réécrit ~0,7 s** avant couple OFF ; pendant la pause Attente, repos réécrit ~0,4 s. Pause **entre** salves : `period_s` réglable dans **Monitoring** (5–300 s, défaut 30). **Attente / Attente mix : antennes à chaque salve.** Accueil : bandeau jaune **MODE DÉMO EN COURS** tant qu’une séquence tourne. Tête 30–33. Robot **sur support**. `{ "type": "demo" }`. APK **1.3.31**.
 
-**Piloter (APK 1.3.30) :** contrat `ControllerFrame` v1 (héritage Xbox, D-018). En-tête : bouton **Marche / Arrêter** (D-031, `{ "type": "walk" }`). Rangée haute : **Ant. G** · Tempo +/− · **Ant. D**. Sticks **Marche** et **Rotation**. Pause=A, Son=B, Proj.=X, Tête=Y, Rythme=LB, Tempo=croix, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop`. RB non utilisé. Mapping : `protocol.md`. Pendant une démo, les trames Piloter sont **ignorées**. Pendant une session marche, elles alimentent `RLWalk`. Pause (A) ≠ lancer la session.
+**Piloter (APK 1.3.31) :** contrat `ControllerFrame` v1 (héritage Xbox, D-018). En-tête : bouton **Marche / Arrêter** (D-031, `{ "type": "walk" }`). **Start refusé** si un switch pied est OFF (G/D, D-029) — autorité Pi. Rangée haute : **Ant. G** · Tempo +/− · **Ant. D**. Sticks **Marche** et **Rotation**. Pause=A, Son=B, Proj.=X, Tête=Y, Rythme=LB, Tempo=croix, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop`. RB non utilisé. Mapping : `protocol.md`. Pendant une démo, les trames Piloter sont **ignorées**. Pendant une session marche, elles alimentent `RLWalk`. Pause (A) ≠ lancer la session.
 
 **Monitoring — santé Pi :** CPU %, charge 1 min, RAM, température SoC, disque `/`, uptime. Poll `{ "type": "sys" }` ~8 s si l’écran est ouvert.
 
 **Wi‑Fi robot (D-023) :** scan / join / défaut **sur le banc**. Hello init : après `BLE_OKAY`, attente ~20 s NM → `WIFI_OKAY` ou `WIFI_PROBLEM` (alors Monitoring). **Pour entendre le nouveau hello :** relancer `bdx-ble-robot` (SIGKILL) — le `git pull` ne recharge pas le process. **Join :** un SSID visible au scan pouvait échouer (`No network with SSID found`) — le wrapper rescane, desserre BSSID/bande, puis retente le BSS 2,4 GHz.
 
-**Pas encore :** premier essai marche **au sol** (extra `[rl]` + `.onnx` sur le Pi à vérifier) ; vidéo (D-022, hors BLE) ; **choix de robot** (D-025 — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
+**Pas encore :** premier essai marche **au sol** ; vidéo (D-022, hors BLE) ; **choix de robot** (D-025 — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
+
+**Pi (2026-12-23) :** extra `[rl]` = `onnxruntime` **1.32.0** (venv ; **1.25.1 abort** à l’import, cpuinfo vendor 0) ; politique `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx` (864K, absent de Git). Import ONNX uniquement au `start` marche.
 
 ## STS3215 (D-014)
 
@@ -88,7 +90,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 1. OS neuf + SSH — **fait**.
 2. Script d’install (`pi-setup/`) — **écrit** ; exécution **reportée** (D-020).
 3. App BLE native — **tenue** (Tests, halt, accueil STS, Monitoring, Wi‑Fi banc). Hello Wi‑Fi **codé et tiré** ; valider à l’oreille après restart GATT. Vidéo plus tard.
-4. Commandes hors Tests / marche — **D-031 câblé** (bouton Piloter, `{type:walk}`, un process GATT). Reste : `[rl]` + `.onnx` sur le Pi, essai au sol.
+4. Commandes hors Tests / marche — **D-031 câblé** (bouton Piloter, `{type:walk}`, un process GATT, **verrou 2 pieds ON** au start). `[rl]` + `.onnx` **sur le Pi**. Reste : essai **au sol**.
 
 ## Classification
 
@@ -109,7 +111,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 - Offsets STS : source = `~/duck_config.json` sur le Pi (recalage 2026-12-23).
 - D-029 : pieds G=BCM27 D=BCM22 (`feet_contacts.py`).
 - D-030 : `imu_upside_down` = **true** sur le Pi (`raw_imu.py`).
-- D-031 : bouton **Marche / Arrêter** dans Piloter ; `{type:walk}` ; un process GATT ; USB cédé à l’activation.
+- D-031 : bouton **Marche / Arrêter** dans Piloter ; `{type:walk}` ; un process GATT ; USB cédé à l’activation ; **start** seulement si les deux pieds ON.
 
 ### REMPLACER
 

@@ -25,6 +25,16 @@ class FeetContacts:
         self.left_foot.deinit()
         self.right_foot.deinit()
 
+
+def read_contacts():
+    """Ouvre, lit, libère les GPIO. Appui = True. Verrou start marche (D-031)."""
+    feet = FeetContacts()
+    try:
+        left, right = feet.get()
+        return [bool(left), bool(right)]
+    finally:
+        feet.stop()
+
 if __name__ == "__main__":
     feet_contacts = FeetContacts()
     try:
