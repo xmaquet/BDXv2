@@ -28,7 +28,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:text="Accessoires, sans marche. Connecte le BLE pour envoyer."
+        android:text="Accessoires, repos et pose marche (sans politique). Connecte le BLE pour envoyer."
         android:textColor="@color/bs_muted"
         android:textSize="14sp" />
 
@@ -44,11 +44,29 @@
             android:orientation="vertical">
 
             <Button
+                android:id="@+id/test_rest_pose"
+                style="@style/Bdx.Btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/btn_flat_gray"
+                android:text="Position de repos" />
+
+            <Button
+                android:id="@+id/test_walk_pose"
+                style="@style/Bdx.Btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/btn_flat_gray"
+                android:text="Position de marche" />
+
+            <Button
                 android:id="@+id/test_eyes_steady"
                 style="@style/Bdx.Btn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/btn_flat_blue"
+                android:layout_marginTop="10dp"
                 android:text="Yeux fixe" />
 
             <Button

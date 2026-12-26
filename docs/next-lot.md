@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-24 (verrou pieds D-031).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-26 soir (pause ; todo marche demain).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -34,7 +34,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 3 — App Android BLE native
 
-**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.31**. Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
+**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.38**. Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
 
 **Reste lot 3 :** après un SIGKILL GATT, **reconnecter** la tablette (bandeau CONNECTÉ n’implique pas un ATT vivant). Valider visuellement Curieux / Attente mix (cou pas coincé en arrière).
 
@@ -73,14 +73,21 @@ Hors périmètre : oreilles / antennes (PWM).
 
 **Statut :** **câblage écrit** (2026-12-23). **D-031 :** bouton **Marche / Arrêter** dans Piloter ; `{ "type": "walk" }` ; un process GATT ; **verrou 2 pieds ON** au start (2026-12-24). **Pas** de manette Xbox (D-018).
 
-**Sur le Pi (2026-12-23) :** extra `[rl]` (`onnxruntime` 1.25.1) et `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. **Pas encore validé :** premier essai **au sol**.
+**Sur le Pi (2026-12-26) :** extra `[rl]` (`onnxruntime` **1.32.0**). Politique **active** `BEST_WALK_ONNX_2.onnx`. Calib NDOF **faite**. Pad : slider = **latéral** ±0,20 m/s ; stick haut/bas = avant ±0,15 ; stick G/D = lacet ±0,3 (un axe à la fois). **PO :** robot identique au projet → la politique **doit** marcher ; ne pas changer d’ONNX tant que la boucle GATT n’est pas alignée sur l’amont.
 
-**IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. Reste plus tard : calib NDOF (`calibrate_imu.py`). `imu_server` / `imu.py` = autre API, pas la marche.
+**Todo demain (autorisé, premier travail) :**
 
-**USB Waveshare (D-028) :** dès que la marche existe, le USB est **exclusif** au Waveshare / locomotion. Pas de poll STS ni de démo en parallèle sur `/dev/ttyACM0`. **Ne pas coder** tant que le lot marche n’est pas ouvert.
+1. GATT / `ble_walk` : **ne plus** passer `cutoff_frequency=40` (défaut amont = `None`).
+2. `v2_rl_walk_mujoco` : **retirer** la rampe consignes 0,6 s (ou la désactiver pour l’essai).
+3. Relancer GATT, essai au sol, comparer à la foulée actuelle.
+4. Si inchangé : IMU / signes vitesses / `init_pos` — toujours côté intégration, **pas** un nouvel ONNX.
+
+**IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. **Calib NDOF :** **faite** (2026-12-26), `~/imu_calib_data.pkl`. `imu_server` / `imu.py` = autre API, pas la marche.
+
+**USB Waveshare (D-028) :** pendant une session marche, USB **exclusif** locomotion. Hors marche : poll STS, démo, Tests `rest_pose` / `walk_pose`. Pas de deux clients en parallèle sur `/dev/ttyACM0`.
 
 **Hors périmètre immédiat de ce lot :** coder avant que le PO ait compris le processus et adapté l’UI.
 
 ---
 
-**Prochaine étape recommandée :** commit/push + pull Pi + SIGKILL GATT ; rebuild APK **1.3.31** ; essai **au sol** (les deux pieds ON, sinon refus). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.
+**Prochaine étape (demain) :** todo marche ci-dessus (filtre + rampe). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.

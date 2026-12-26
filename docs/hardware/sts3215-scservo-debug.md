@@ -7,7 +7,7 @@ Les scripts du runtime servent uniquement de **valeurs cibles**.
 
 **Hors périmètre de cette séance :**
 
-- Oreilles / antennes : servos **SG90 PWM** sur GPIO **D12** (droite) et **D13** (gauche) — voir `antennas.py`. **Ne pas** les brancher ni les programmer avec SCServo Debug.
+- Oreilles / antennes : servos **SG90 PWM** sur GPIO **D12** (gauche) et **D13** (droite) — voir `antennas.py` (HAT BDXv2, inversé vs amont). **Ne pas** les brancher ni les programmer avec SCServo Debug.
 - Offsets d’articulation (`find_soft_offsets.py`, EEPROM offset, `duck_config.json`) : **étape ultérieure**, pas aujourd’hui.
 - HAT 2N2222, yeux, projecteur, OS Pi, BLE, app Android.
 

@@ -159,3 +159,16 @@ class LowPassActionFilter:
             self.alpha * self.last_action + (1 - self.alpha) * self.current_action
         )
         return self.last_action
+
+
+def slew_toward(current, target, max_delta):
+    """Rampe un scalaire vers la cible, au plus max_delta par pas."""
+    current = float(current)
+    target = float(target)
+    max_delta = abs(float(max_delta))
+    delta = target - current
+    if delta > max_delta:
+        return current + max_delta
+    if delta < -max_delta:
+        return current - max_delta
+    return target

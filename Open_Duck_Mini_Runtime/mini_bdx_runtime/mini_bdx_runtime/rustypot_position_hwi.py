@@ -108,6 +108,11 @@ class HWI:
     def _joint_sign(self, joint_name: str) -> float:
         return float(self.joints_sign.get(joint_name, 1.0))
 
+    @staticmethod
+    def software_velocity(joint_name, vel, signs) -> float:
+        """Bus velocity → software frame (same sign as positions)."""
+        return float(signs.get(joint_name, 1.0)) * float(vel)
+
     def _offset_bus(self, joint_name: str) -> float:
         """Offset bus dans (-π, π] — évite consignes > π quand offset EEPROM ≈ π."""
         return self._wrap_pi(self.joints_offsets[joint_name])
@@ -235,7 +240,7 @@ class HWI:
             return None
 
         present_velocities = [
-            vel
+            self.software_velocity(joint, vel, self.joints_sign)
             for joint, vel in zip(self.joints.keys(), present_velocities)
             if joint not in ignore
         ]

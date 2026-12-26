@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import socket
 import sys
 import threading
@@ -36,12 +37,70 @@ from mini_bdx_runtime.xbox_controller import (
     HEAD_YAW_RANGE,
     X_RANGE,
     Y_RANGE,
-    YAW_RANGE,
 )
 
 
 def _clamp(x: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, float(x)))
+
+
+STICK_DEADZONE = 0.12
+TABLET_X_SCALE = 1.0
+TABLET_Y_SCALE = 1.0
+# Politique AWD entraînée à ±0,3 rad/s (pas YAW_RANGE Xbox ±1).
+TABLET_YAW_SCALE = 0.3
+
+
+def tablet_lin_command(
+    shaped_axis: float, lo: float, hi: float, scale: float
+) -> float:
+    """Vitesse tablette : plage Xbox × scale (fond de stick ≠ max entraîné)."""
+    axis = float(shaped_axis)
+    span = abs(hi if axis >= 0 else lo)
+    return axis * span * float(scale)
+
+
+def tablet_yaw_command(shaped_axis: float) -> float:
+    """Lacet tablette : plafond entraîné ±0,3 rad/s."""
+    axis = float(shaped_axis)
+    return axis * TABLET_YAW_SCALE
+
+
+def isolate_stick_intent(l_x: float, l_y: float) -> tuple[float, float]:
+    """Un axe à la fois : avant/arrière ou lacet, pas les deux (évite les coups)."""
+    if abs(l_y) >= abs(l_x):
+        return 0.0, l_y
+    return l_x, 0.0
+
+
+def tablet_locomotion_commands(l_x: float, l_y: float, r_x: float) -> tuple[float, float, float]:
+    """Stick Y = avant, slider = latéral, stick X = lacet (D-018 tablette ≠ Xbox)."""
+    l_x, l_y = isolate_stick_intent(l_x, l_y)
+    return (
+        tablet_lin_command(l_y, X_RANGE[0], X_RANGE[1], TABLET_X_SCALE),
+        tablet_lin_command(r_x, Y_RANGE[0], Y_RANGE[1], TABLET_Y_SCALE),
+        tablet_yaw_command(l_x),
+    )
+
+
+def shape_axis(value: float, deadzone: float = STICK_DEADZONE, square: bool = False) -> float:
+    """Deadzone, puis linéaire (slider / marche) ou carré (lacet, moins d’à-coups)."""
+    v = float(value)
+    a = abs(v)
+    if a <= deadzone:
+        return 0.0
+    span = 1.0 - deadzone
+    if span <= 0.0:
+        return 0.0
+    u = _clamp((a - deadzone) / span, 0.0, 1.0)
+    if square:
+        u = u * u
+    return math.copysign(u, v)
+
+
+def shape_stick(value: float, deadzone: float = STICK_DEADZONE) -> float:
+    """Deadzone + courbe carrée : un stick tactile va trop facilement à ±1."""
+    return shape_axis(value, deadzone=deadzone, square=True)
 
 
 @dataclass
@@ -155,6 +214,7 @@ class AndroidBridgeController:
 
         self.virtual = virtual if virtual is not None else VirtualJoystickState()
         self._prev_y = False
+        self._locomotion_only = False
 
         self.A_pressed = False
         self.B_pressed = False
@@ -167,6 +227,12 @@ class AndroidBridgeController:
         self.cmd_queue: Queue = Queue(maxsize=1)
 
         threading.Thread(target=self._commands_worker, daemon=True).start()
+
+    def set_locomotion_only(self, locked: bool) -> None:
+        """Pendant la marche : sticks = locomotion, Tête ne bascule plus le mode."""
+        self._locomotion_only = bool(locked)
+        if locked:
+            self.head_control_mode = False
 
     def _commands_worker(self) -> None:
         while True:
@@ -193,10 +259,10 @@ class AndroidBridgeController:
             )
 
         # Convention déjà appliquée côté Android (protocol.md) : même repère que après -1*axis pygame
-        l_x = st.lx
-        l_y = st.ly
-        r_x = st.rx
-        r_y = st.ry
+        l_x = shape_axis(st.lx, square=True)
+        l_y = shape_axis(st.ly, square=False)
+        r_x = shape_axis(st.rx, square=False)
+        r_y = shape_axis(st.ry, square=False)
 
         left_trigger = float(np.around(st.lt, 3))
         right_trigger = float(np.around(st.rt, 3))
@@ -208,27 +274,9 @@ class AndroidBridgeController:
         last_commands = list(self.last_commands)
 
         if not self.head_control_mode:
-            lin_vel_y = l_x
-            lin_vel_x = l_y
-            ang_vel = r_x
-            if lin_vel_x >= 0:
-                lin_vel_x *= np.abs(X_RANGE[1])
-            else:
-                lin_vel_x *= np.abs(X_RANGE[0])
-
-            if lin_vel_y >= 0:
-                lin_vel_y *= np.abs(Y_RANGE[1])
-            else:
-                lin_vel_y *= np.abs(Y_RANGE[0])
-
-            if ang_vel >= 0:
-                ang_vel *= np.abs(YAW_RANGE[1])
-            else:
-                ang_vel *= np.abs(YAW_RANGE[0])
-
-            last_commands[0] = lin_vel_x
-            last_commands[1] = lin_vel_y
-            last_commands[2] = ang_vel
+            last_commands[0], last_commands[1], last_commands[2] = (
+                tablet_locomotion_commands(l_x, l_y, r_x)
+            )
         else:
             last_commands[0] = 0.0
             last_commands[1] = 0.0
@@ -259,8 +307,18 @@ class AndroidBridgeController:
             last_commands[6] = head_roll
 
         # Bascule mode tête : front montant sur Y (comme JOYBUTTONDOWN sur manette)
-        if st.Y and not self._prev_y and not self.only_head_control:
+        if (
+            st.Y
+            and not self._prev_y
+            and not self.only_head_control
+            and not self._locomotion_only
+        ):
             self.head_control_mode = not self.head_control_mode
+            print(
+                "HEAD MODE",
+                "ON" if self.head_control_mode else "OFF",
+                flush=True,
+            )
         self._prev_y = st.Y
 
         up_down = 0

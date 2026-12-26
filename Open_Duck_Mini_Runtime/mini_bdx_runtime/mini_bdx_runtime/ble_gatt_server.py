@@ -55,6 +55,8 @@ def _try_apply_json_frames(
             return
         if isinstance(obj, dict):
             if obj.get("type") == "halt" and halt is not None:
+                if tests is not None:
+                    tests.release_hw()
                 if walk is not None:
                     walk.stop()
                 if demo is not None:
@@ -62,9 +64,13 @@ def _try_apply_json_frames(
                 ack = halt.request(obj)
                 print(f"[ble_gatt] halt → {ack.get('message')}", flush=True)
             elif obj.get("type") == "walk" and walk is not None:
+                if tests is not None:
+                    tests.release_hw()
                 ack = walk.request(obj)
                 print(f"[ble_gatt] walk {ack.get('action')} → {ack.get('message', ack.get('type'))}", flush=True)
             elif obj.get("type") == "demo" and demo is not None:
+                if tests is not None:
+                    tests.release_hw()
                 if walk is not None and walk.running:
                     demo.last_state = {
                         "type": "demo_ack",
@@ -194,11 +200,11 @@ def main() -> None:
     from mini_bdx_runtime.sts_bus import StsBusMonitor
 
     shared_virtual = VirtualJoystickState()
-    shared_tests = AccessoryTests()
+    shared_sts = StsBusMonitor(interval_s=30.0)
+    shared_tests = AccessoryTests(sts=shared_sts)
     shared_halt = SystemHalt()
     shared_wifi = RobotWifi()
     shared_sys = RobotSys()
-    shared_sts = StsBusMonitor(interval_s=30.0)
     shared_demo = DemoMode(sts=shared_sts)
     shared_walk = WalkMode(sts=shared_sts, demo=shared_demo)
 

@@ -157,7 +157,7 @@ class WalkMode:
                         return self._ack(
                             False,
                             "start",
-                            "Politique ONNX introuvable (BDX_ONNX_PATH ou BEST_WALK_ONNX_2.onnx)",
+                            f"Politique ONNX introuvable (BDX_ONNX_PATH ou {ONNX_NAME})",
                         )
                     ort_err = probe_onnxruntime()
                     if ort_err:
@@ -240,6 +240,7 @@ class WalkMode:
                 self.sts.pause()
                 time.sleep(0.4)
             self._emit_state("run")
+            self._set_locomotion_only(True)
             if self._launch is not None:
                 self._launch()
             else:
@@ -249,11 +250,17 @@ class WalkMode:
             self._ack(False, "start", f"Marche erreur : {e}")
             print(f"[ble_walk] {e}", flush=True)
         finally:
+            self._set_locomotion_only(False)
             self._cleanup()
             self._running = False
             self._phase = "idle"
             self._emit_state("idle")
             self._thread = None
+
+    def _set_locomotion_only(self, locked: bool) -> None:
+        fn = getattr(self.controller, "set_locomotion_only", None)
+        if callable(fn):
+            fn(locked)
 
     def _launch_rl_walk(self) -> None:
         scripts = str(SCRIPTS_DIR)
@@ -264,6 +271,7 @@ class WalkMode:
         onnx = resolve_onnx_path(self.onnx_path)
         if onnx is None:
             raise FileNotFoundError(ONNX_NAME)
+        print(f"[ble_walk] ONNX {onnx}", flush=True)
         rl = RLWalk(
             str(onnx),
             commands=True,

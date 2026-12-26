@@ -118,7 +118,7 @@ public final class MetalDrawables {
     StateListDrawable sld = new StateListDrawable();
     sld.addState(
         new int[] {android.R.attr.state_pressed},
-        new ChippedMetalDrawable(ctx, pressColor, true, rivets));
+        new ChippedMetalDrawable(ctx, color, true, rivets));
     sld.addState(StateSet.WILD_CARD, new ChippedMetalDrawable(ctx, color, false, rivets));
     return sld;
   }

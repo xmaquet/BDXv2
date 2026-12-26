@@ -20,6 +20,19 @@ def _as_float_list(values: Iterable[Any]) -> List[float]:
     return [float(v) for v in values]
 
 
+def _read_present_velocity(controller: Any, ids: Iterable[Any]) -> List[Any]:
+    """Sts3215PyController names the register *speed*; older rustypot used *velocity*."""
+    ids = _as_int_list(ids)
+    fn = getattr(controller, "sync_read_present_velocity", None)
+    if fn is None:
+        fn = getattr(controller, "sync_read_present_speed", None)
+    if fn is None:
+        raise AttributeError(
+            "rustypot controller has neither sync_read_present_velocity nor sync_read_present_speed"
+        )
+    return list(fn(ids))
+
+
 class _Sts3215Adapter:
     """Wrap Sts3215PyController with the legacy HWI method names."""
 
@@ -39,7 +52,7 @@ class _Sts3215Adapter:
         return list(self._c.sync_read_present_position(_as_int_list(ids)))
 
     def read_present_velocity(self, ids):
-        return list(self._c.sync_read_present_velocity(_as_int_list(ids)))
+        return _read_present_velocity(self._c, ids)
 
     def disable_torque(self, ids):
         ids = _as_int_list(ids)

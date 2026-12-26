@@ -4,6 +4,23 @@ import time
 
 import pygame
 
+# Sons d’événement système : jamais dans le tirage aléatoire (pad Son, hello idle).
+SYSTEM_SOUND_TOKENS = (
+    "BLE_OKAY",
+    "ENERGY_PROBLEM",
+    "WIFI_OKAY",
+    "WIFI_PROBLEM",
+)
+
+
+def is_system_sound(filename: str) -> bool:
+    name = os.path.basename(str(filename)).upper()
+    return any(token in name for token in SYSTEM_SOUND_TOKENS)
+
+
+def expression_sound_names(filenames) -> list:
+    return sorted(n for n in filenames if not is_system_sound(n))
+
 
 def default_assets_directory():
     """WAV du package, indépendant du cwd.
@@ -57,11 +74,18 @@ class Sounds:
         else:
             print(f"Sound '{sound_name}' not found!")
 
+    def expression_names(self) -> list:
+        return expression_sound_names(self.sounds.keys())
+
     def play_random_sound(self):
         if not self.ok:
             print("Sounds not initialized properly.")
             return
-        sound_name = random.choice(list(self.sounds.keys()))
+        names = self.expression_names()
+        if not names:
+            print("No expression sounds to play.")
+            return
+        sound_name = random.choice(names)
         self.sounds[sound_name].play()
         print(f"Playing: {sound_name}")
 

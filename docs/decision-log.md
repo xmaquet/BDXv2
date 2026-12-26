@@ -155,6 +155,8 @@ Les **servos d’oreilles** (antennes) sont branchés.
 
 **Vérifié (2026-08-25, PO, banc SSH D-016) :** polarité **active-high** confirmée pour le projecteur **D25** et les yeux **D23 / D24** (fixe ON/OFF et clignotement nominaux).
 
+**Antennes (2026-12-26, PO, pad) :** G/D inversés sur le robot vs le runtime amont. Canon BDXv2 : oreille gauche = BCM **12**, droite = BCM **13**. Pad : tenir = oscillation 1 Hz ; relâché = PWM off.
+
 ---
 
 ## D-012 — Script d’installation Pi comme livrable
@@ -243,7 +245,7 @@ Dans **cette** version BDXv2 :
 
 Le code héritage `xbox_controller.py` **n’est pas à supprimer** (référence / marche amont). Il n’est **pas** un prérequis d’install ni d’UI.
 
-Le protocole JSON interne reste aligné sur `ControllerFrame` v1 ; l’UI **Piloter** n’est **pas** une manette Xbox. Mapping libellés → champs : `Open_Duck_Mini_Runtime/docs/protocol.md` (APK 1.3.23 : Ant. G à gauche, Tempo au centre, Ant. D à droite ; sticks Marche / Rotation alignés).
+Le protocole JSON interne reste aligné sur `ControllerFrame` v1 ; l’UI **Piloter** n’est **pas** une manette Xbox. Mapping libellés → champs : `Open_Duck_Mini_Runtime/docs/protocol.md`. **2026-12-26, PO :** slider = **latéral** (pas le lacet Xbox) ; lacet = stick Marche G/D.
 
 **Conséquence install :** extra pip **`[ble]`** et **`[hardware]`** ; **pas** `[control]` / appairage Xbox. pygame via **apt** (`python3-pygame`) pour **l’audio** (`sounds.py`), pas pour une manette.
 
@@ -421,8 +423,9 @@ Lorsque la **marche** sera disponible, le **USB du Pi** doit être **100 % consa
 
 1. **Télémétrie accueil** — `StsBusMonitor` (pyserial, poll **30 s**) : badges 14/14 et tension bus. C’est la seule raison d’ouvrir le Waveshare au boot GATT, sans commander les servos.
 2. **Mode démo (D-027)** — `rustypot` / tête 30–33. Le poll STS est **déjà mis en pause** pour libérer le port.
+3. **Tests `rest_pose` / `walk_pose` (2026-12-26, PO)** — 14 STS. Repos = `rest_software` ; attente marche = `init_pos`. Couple ON tant que le bouton est actif (un seul à la fois). Poll STS en pause. Marche / démo / halt libèrent le port.
 
-**N’utilisent pas le Waveshare :** Tests, hello, yeux, projecteur, antennes (GPIO / PWM), HP (I2S), BLE, Wi‑Fi, `{type:sys}`, halt.
+**N’utilisent pas le Waveshare :** hello, yeux, projecteur, antennes (GPIO / PWM), HP (I2S), BLE, Wi‑Fi, `{type:sys}`, halt, Tests **hors** `rest_pose` / `walk_pose`.
 
 **Banc seulement (pas le produit) :** scripts SSH (`scan_sts_servos`, offsets, configure, etc.).
 
@@ -470,7 +473,7 @@ Inclinaison **tout le robot** nez vers le sol (`true`) : X monte (2,2 → 7–9)
 
 **I2C :** `dtparam=i2c_arm=on` dans `/boot/firmware/config.txt` ; `/dev/i2c-1` présent. Extra venv `adafruit-circuitpython-bno055` (et deps typing) requis pour `raw_imu.py`.
 
-**Pas fait :** calibration NDOF (`calibrate_imu.py` / `imu_calib_data.pkl`). La marche peut tourner non calibrée ; calib = raffinement ultérieur.
+**Calib NDOF (2026-12-26) :** `~/imu_calib_data.pkl` écrit (offsets acc / gyro / mag). Chargé au start marche.
 
 ---
 
@@ -494,6 +497,8 @@ La marche **démarre uniquement** sur une **action UI explicite** de l’opérat
 **Implémentation (lot câblage) :** un process — le GATT démarre/arrête `RLWalk` dans le même programme, pad = `AndroidBridgeController`. USB cédé (D-028) à l’activation.
 
 **Verrou pieds (2026-12-24, PO) :** `start` seulement si les **deux** switchs sont ON (D-029 : appui = True, G=BCM27 D=BCM22). Le **Pi** refuse, couple pas allumé. `stop` sans condition. Un pied levé **en cours de marche** ne coupe pas (un pas est normal). Pas de bypass. Ce n’est pas une preuve « au sol dans la pièce » : compresser les deux semelles à la main passe le verrou. GPIO lus puis libérés avant que `RLWalk` ouvre `FeetContacts`.
+
+**Principe (2026-12-26, PO) :** le robot est **construit à l’identique** du projet Open Duck Mini → `BEST_WALK_ONNX_2` **doit** permettre une marche fluide. Tant que ce n’est pas le cas, chercher l’écart dans **notre** chaîne (GATT / obs / consignes / IMU / signes), **pas** un nouvel ONNX. **Todo demain :** GATT sans `cutoff_frequency=40`, sans rampe 0,6 s.
 
 ---
 

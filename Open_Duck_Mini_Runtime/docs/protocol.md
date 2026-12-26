@@ -67,32 +67,38 @@ Pour émuler le comportement manette physique, l’app Android applique la même
    - `Buttons.update(A,B,X,Y,LB,RB,dpad_up,dpad_down)`
 2. Produire les commandes analogiques (équivalent `xbox_controller.get_commands()`):
    - mode locomotion (par défaut) :
-     - `lin_vel_x = ly * X_RANGE`
-     - `lin_vel_y = lx * Y_RANGE`
-     - `yaw = rx * YAW_RANGE`
+     - `lin_vel_x = ly * X_RANGE` (tablette : ±0,15 m/s, axe linéaire après deadzone)
+     - `lin_vel_y = rx * Y_RANGE` (**slider Latéral** ; ±0,20 m/s = max entraîné). Sur Xbox amont c’était `lx`
+     - `yaw = lx` plafonné à **±0,3 rad/s** (max entraîné AWD ; 0,6 faisait basculer)
+     - stick Marche : **un axe à la fois** (avant/arrière **ou** lacet, pas les deux)
    - mode tête : bascule sur **front montant** de `Y` (comme actuellement)
 3. Utiliser `lt/rt` pour les antennes (cf. scripts existants) :
-   - `antennas.left = rt`, `antennas.right = lt`
+   - `antennas.left = rt` (Ant. G), `antennas.right = lt` (Ant. D)
+   - HAT BDXv2 : oreille gauche = BCM **12**, droite = BCM **13** (inversé vs amont)
+   - tenir : oscillation 1 Hz (même amplitude que Tests wiggle)
+   - relâché (`|lt|` / `|rt|` < 0,1) : **PWM coupé**
 
 ## UI Piloter (APK 1.3.23)
 
 Libellés tablette → `ControllerFrame`. Consommateur : `v2_rl_walk_mujoco.py` via `AndroidBridgeController.get_last_command()` **pendant une session marche**. **D-031 :** bouton **Marche / Arrêter** dans l’en-tête **Piloter** (à côté du titre). **Start** : les deux pieds ON (switchs). Pause (`buttons.A`) = pause d’une session déjà active, pas le start.
 
-Disposition : une rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** (G à gauche, D à droite) ; sticks **Marche** (gauche) et **Rotation** (droit) alignés en dessous.
+Disposition **1.3.38** : trois tiers — caméra / pad / journal CRT (**COMPUTER LOGS**, Clean). Rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** ; stick **Marche** (haut = avant, G/D = lacet) et **slider Latéral** G/D. Journal : commandes (WALK, PAD, CMD) et ack (`walk_ack` / `walk_state` / `log`), pas les trames 20 Hz. Clean vide le journal.
+
+**Maintien :** tous les boutons pad envoient `true` tant que le doigt est posé, `false` au relâché (visuel enfoncé / éclairci). Côté robot : **tap suffisant** (front montant `triggered`) pour Pause, Son, Proj., Tête, Tempo +/− ; **maintenir** pour Rythme (cadence), Ant. G/D, Stop (trame neutre).
 
 | Libellé | Xbox | Champ | Effet prévu (runtime marche) |
 |---------|------|--------|------------------------------|
-| Stick Marche | Stick gauche | `axes.lx` / `axes.ly` | Vitesse latérale / avant-arrière |
-| Stick Rotation | Stick droit X | `axes.rx` | Lacet |
+| Stick Marche | Stick gauche | `axes.lx` / `axes.ly` | Haut/bas = avant-arrière **±0,15 m/s**. Gauche/droite = **lacet** ±0,3 rad/s. Un axe à la fois |
+| Slider Latéral | Stick droit X | `axes.rx` | Translation latérale G/D (relâche = 0). **±0,20 m/s** |
 | Stick droit Y | Stick droit Y | `axes.ry` | Transmis, **non utilisé** |
 | Pause | A | `buttons.A` | Bascule pause |
-| Son | B | `buttons.B` | Son aléatoire |
+| Son | B | `buttons.B` | Son aléatoire (**hors** WAV système `BLE_OKAY` / `WIFI_*` / `ENERGY_PROBLEM`) |
 | Proj. | X | `buttons.X` | Projecteur |
-| Tête | Y | `buttons.Y` | Mode tête (sticks = tête) |
+| Tête | Y | `buttons.Y` | Mode tête (hors session marche ; pendant Marche le bouton est ignoré) |
 | Rythme | LB | `buttons.LB` | Cadence ×1,3 tant que maintenu |
 | Tempo + / − | Croix | `dpad.up` / `dpad.down` | Offset de cadence |
-| Ant. G | RT | `triggers.rt` | Antenne gauche |
-| Ant. D | LT | `triggers.lt` | Antenne droite |
+| Ant. G | RT | `triggers.rt` | Oreille gauche : oscillation tant que tenu. Relâché = PWM off |
+| Ant. D | LT | `triggers.lt` | Oreille droite : oscillation tant que tenu. Relâché = PWM off |
 | Stop | — | `safety.estop` | Trame **neutre** |
 | *(aucun)* | RB | `buttons.RB` | Toujours `false` ; **non utilisé** |
 
@@ -211,7 +217,7 @@ Télémétrie **lente** (notification RX ~1 s, pas un `ControllerFrame`). Tensio
 
 `sts` : un objet par ID (ordre runtime 20–24, 30–33, 10–14). `ok` = le servo a répondu. Polling bus **30 s**.
 
-**D-028 :** ce poll (et la démo tête) sont les seuls accès produit au Waveshare **hors marche**. Dès que la marche est active : USB **exclusif** locomotion ; poll et démo libèrent `/dev/ttyACM0`.
+**D-028 :** hors marche, accès produit au Waveshare : poll STS, démo tête, et Tests `rest_pose` / `walk_pose`. Dès que la marche est active : USB **exclusif** locomotion ; poll, démo et poses Tests libèrent `/dev/ttyACM0`.
 
 **D-029 :** switchs pieds (GPIO, pas BLE) — gauche BCM **27**, droit BCM **22** (`feet_contacts.py`). Câblage BDXv2 **inversé** vs Open Duck Mini upstream (D22/D27). Pull-up ; appui = niveau bas.
 
@@ -233,9 +239,11 @@ Message **dédié**, **pas** un `ControllerFrame`. Aligné banc SSH (yeux, proje
 | `eyes_blink` | `2` | Clignotement ON/OFF |
 | `projector` | `3` | Projecteur ON/OFF |
 | `speaker` | `4` | Joue **un** WAV nommé (`sound`, ex. `"happy1.wav"`). **Pas** de tirage aléatoire. |
-| `list_sounds` | — | Catalogue des WAV (réponse RX `type: test_catalog`) |
+| `list_sounds` | — | Catalogue des WAV **hors sons système** (`BLE_OKAY`, `WIFI_OKAY` / `WIFI_PROBLEM`, `ENERGY_PROBLEM`) |
 | `antennas_wiggle` | `5` | Oscillation 2 s |
 | `antennas_pulse` | `6` | Consigne 90° |
+| `rest_pose` | — | **Position de repos** (14 STS, `rest_software` : jambes 0, tête gravité). 1er tap = couple ON + maintien ; 2e tap = couple OFF. Pause poll STS (D-028). Marche / démo / halt libèrent le port. |
+| `walk_pose` | — | **Position de marche** (`init_pos` accroupie RL, P=30 / tête 8). Même contrat couple ON/OFF. Mutuellement exclusif avec `rest_pose`. |
 
 Exemple lecture :
 
@@ -326,7 +334,7 @@ Réponses RX :
 
 Pendant une session : `ControllerFrame` **consommé** par la marche. Démo et Tests **refusés**. Halt arrête d’abord la marche. Pause (A) / Stop (estop) inchangés **dans** la session.
 
-Politique : `BDX_ONNX_PATH` ou `~/BEST_WALK_ONNX_2.onnx` ou `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. Extra pip `[rl]` : `onnxruntime>=1.32,<1.33` (**1.25.1 abort** à l’import sur Pi Zero 2W). **Pas** au boot.
+Politique : `BDX_ONNX_PATH` ou `~/BEST_WALK_ONNX_2.onnx` ou `~/BDXv2/Open_Duck_Mini/BEST_WALK_ONNX_2.onnx`. Essai `BEST_WALK_ONNX.onnx` (2026-12-26) : **pas mieux, voire pire** — revenu à `_2`. Extra pip `[rl]` : `onnxruntime>=1.32,<1.33` (**1.25.1 abort** à l’import sur Pi Zero 2W). **Pas** au boot.
 
 ### Santé Pi (Monitoring)
 

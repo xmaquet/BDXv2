@@ -80,7 +80,7 @@ public class ChippedMetalDrawable extends Drawable {
     if (b.width() <= 2 || b.height() <= 2) {
       return;
     }
-    float inset = pressed ? 2f : 0.5f;
+    float inset = pressed ? 4f : 0.5f;
     tmp.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
     if (tmp.width() <= 2f || tmp.height() <= 2f) {
       return;
@@ -92,7 +92,7 @@ public class ChippedMetalDrawable extends Drawable {
     }
     buildChamfer(path, tmp, chamfer);
 
-    fillPaint.setColor(pressed ? darken(color, 0.84f) : color);
+    fillPaint.setColor(pressed ? lighten(color, 1.28f) : color);
     canvas.drawPath(path, fillPaint);
 
     if (chipPaint.getShader() != null) {
@@ -140,12 +140,12 @@ public class ChippedMetalDrawable extends Drawable {
     canvas.drawCircle(x, y, r * 0.42f, rivetRing);
   }
 
-  private static int darken(int color, float f) {
+  private static int lighten(int color, float f) {
     return Color.argb(
         Color.alpha(color),
-        Math.round(Color.red(color) * f),
-        Math.round(Color.green(color) * f),
-        Math.round(Color.blue(color) * f));
+        Math.min(255, Math.round(Color.red(color) * f)),
+        Math.min(255, Math.round(Color.green(color) * f)),
+        Math.min(255, Math.round(Color.blue(color) * f)));
   }
 
   @Override

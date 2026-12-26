@@ -6,6 +6,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.InputType;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -27,6 +28,7 @@ import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.PluginHandle;
 import org.json.JSONObject;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.Locale;
 
@@ -75,7 +77,12 @@ public class MainActivity extends BridgeActivity {
 
   private RobotBlePlugin ble;
   private TextView statusView;
-  private TextView rxLine;
+  private CrtLogView pilotLog;
+  private final ArrayList<String> pilotLogLines = new ArrayList<>();
+  private static final int PILOT_LOG_MAX = 80;
+  private boolean lastLoggedCmdMoving;
+  private String lastLoggedCmdKey = "";
+  private long lastCmdLogMs;
   private TextView homeSts;
   private LinearLayout homeStsBadges;
   private TextView testsHint;
@@ -90,12 +97,16 @@ public class MainActivity extends BridgeActivity {
   private Button shutdownSend;
   private CheckBox shutdownConfirm;
   private boolean expectingHalt;
+  private Button testRestPose;
+  private Button testWalkPose;
   private Button testEyesSteady;
   private Button testEyesBlink;
   private Button testProjector;
   private Button testAntWiggle;
   private Button testAntPulse;
   private GridLayout testSounds;
+  private boolean restPoseOn;
+  private boolean walkPoseOn;
   private boolean eyesSteadyOn;
   private boolean eyesBlinkOn;
   private boolean projectorOn;
@@ -148,7 +159,7 @@ public class MainActivity extends BridgeActivity {
   private TextView homeDemoCardHint;
 
   private VirtualStickView stickLeft;
-  private VirtualStickView stickRight;
+  private YawSliderView stickRight;
   private Button walkButton;
   private boolean lastWalkRunning;
   private String lastWalkMessage = "";
@@ -176,6 +187,7 @@ public class MainActivity extends BridgeActivity {
         public void run() {
           if (current == Screen.PILOT && connected && ble != null && ble.isLinkReady()) {
             ble.sendNative(buildPadFrame(seq++));
+            maybeLogLocomotion();
           }
           txHandler.postDelayed(this, 50);
         }
@@ -311,19 +323,53 @@ public class MainActivity extends BridgeActivity {
     View view = inflateScreen(R.layout.screen_pilot);
     view.findViewById(R.id.btn_back_home).setOnClickListener(v -> showScreen(Screen.HOME));
     statusView = view.findViewById(R.id.pilot_status);
-    rxLine = view.findViewById(R.id.pilot_rx_line);
+    pilotLog = view.findViewById(R.id.pilot_log);
+    if (pilotLog != null) {
+      pilotLog.setLines(pilotLogLines);
+      pilotLog.setOnCleanListener(this::clearPilotLog);
+    }
     stickLeft = view.findViewById(R.id.stick_left);
     stickRight = view.findViewById(R.id.stick_right);
-    bindHold(view.findViewById(R.id.btn_pause), v -> pause = v);
-    bindHold(view.findViewById(R.id.btn_son), v -> son = v);
-    bindHold(view.findViewById(R.id.btn_proj), v -> proj = v);
-    bindHold(view.findViewById(R.id.btn_tete), v -> tete = v);
-    bindHold(view.findViewById(R.id.btn_rythme), v -> rythme = v);
-    bindHold(view.findViewById(R.id.btn_tempo_plus), v -> dpadUp = v);
-    bindHold(view.findViewById(R.id.btn_tempo_minus), v -> dpadDown = v);
-    bindHold(view.findViewById(R.id.btn_ant_d), v -> antD = v);
-    bindHold(view.findViewById(R.id.btn_ant_g), v -> antG = v);
-    bindHold(view.findViewById(R.id.btn_stop), v -> estop = v);
+    bindHold(view.findViewById(R.id.btn_pause), v -> {
+      pause = v;
+      logPad("Pause", v);
+    });
+    bindHold(view.findViewById(R.id.btn_son), v -> {
+      son = v;
+      logPad("Son", v);
+    });
+    bindHold(view.findViewById(R.id.btn_proj), v -> {
+      proj = v;
+      logPad("Proj.", v);
+    });
+    bindHold(view.findViewById(R.id.btn_tete), v -> {
+      tete = v;
+      logPad("Tete", v);
+    });
+    bindHold(view.findViewById(R.id.btn_rythme), v -> {
+      rythme = v;
+      logPad("Rythme", v);
+    });
+    bindHold(view.findViewById(R.id.btn_tempo_plus), v -> {
+      dpadUp = v;
+      logPad("Tempo+", v);
+    });
+    bindHold(view.findViewById(R.id.btn_tempo_minus), v -> {
+      dpadDown = v;
+      logPad("Tempo-", v);
+    });
+    bindHold(view.findViewById(R.id.btn_ant_d), v -> {
+      antD = v;
+      logPad("Ant.D", v);
+    });
+    bindHold(view.findViewById(R.id.btn_ant_g), v -> {
+      antG = v;
+      logPad("Ant.G", v);
+    });
+    bindHold(view.findViewById(R.id.btn_stop), v -> {
+      estop = v;
+      logPad("Stop", v);
+    });
     walkButton = view.findViewById(R.id.btn_walk);
     walkButton.setOnClickListener(v -> toggleWalk());
     paintWalkButton();
@@ -340,9 +386,7 @@ public class MainActivity extends BridgeActivity {
     }
     if (ble == null || !connected || !ble.isLinkReady()) {
       lastWalkMessage = "BLE non prêt — connecte d’abord.";
-      if (rxLine != null) {
-        rxLine.setText(lastWalkMessage);
-      }
+      logPilot("*  " + lastWalkMessage);
       return;
     }
     new AlertDialog.Builder(this)
@@ -358,9 +402,7 @@ public class MainActivity extends BridgeActivity {
   private void sendWalk(String action) {
     if (ble == null || !connected || !ble.isLinkReady()) {
       lastWalkMessage = "BLE non prêt — connecte d’abord.";
-      if (rxLine != null) {
-        rxLine.setText(lastWalkMessage);
-      }
+      logPilot("*  " + lastWalkMessage);
       return;
     }
     try {
@@ -369,11 +411,12 @@ public class MainActivity extends BridgeActivity {
       o.put("v", 1);
       o.put("action", action);
       ble.sendNative(o.toString());
+      if (!"status".equals(action)) {
+        logPilot(">  WALK  " + action);
+      }
     } catch (Exception e) {
       lastWalkMessage = "Envoi impossible";
-      if (rxLine != null) {
-        rxLine.setText(lastWalkMessage);
-      }
+      logPilot("*  " + lastWalkMessage);
     }
   }
 
@@ -406,9 +449,6 @@ public class MainActivity extends BridgeActivity {
           lastWalkRunning = false;
         }
         paintWalkButton();
-        if (rxLine != null && !lastWalkMessage.isEmpty()) {
-          rxLine.setText(lastWalkMessage);
-        }
         return;
       }
       if ("walk_state".equals(type)) {
@@ -418,9 +458,6 @@ public class MainActivity extends BridgeActivity {
           lastWalkMessage = msg;
         }
         paintWalkButton();
-        if (rxLine != null && !lastWalkMessage.isEmpty()) {
-          rxLine.setText(lastWalkMessage);
-        }
       }
     } catch (Exception ignored) {
     }
@@ -431,12 +468,16 @@ public class MainActivity extends BridgeActivity {
     View view = inflateScreen(R.layout.screen_tests);
     view.findViewById(R.id.btn_back_home).setOnClickListener(v -> showScreen(Screen.HOME));
     testsHint = view.findViewById(R.id.tests_hint);
+    testRestPose = view.findViewById(R.id.test_rest_pose);
+    testWalkPose = view.findViewById(R.id.test_walk_pose);
     testEyesSteady = view.findViewById(R.id.test_eyes_steady);
     testEyesBlink = view.findViewById(R.id.test_eyes_blink);
     testProjector = view.findViewById(R.id.test_projector);
     testAntWiggle = view.findViewById(R.id.test_antennas_wiggle);
     testAntPulse = view.findViewById(R.id.test_antennas_pulse);
     testSounds = view.findViewById(R.id.test_sounds);
+    testRestPose.setOnClickListener(v -> sendTest("rest_pose"));
+    testWalkPose.setOnClickListener(v -> sendTest("walk_pose"));
     testEyesSteady.setOnClickListener(v -> sendTest("eyes_steady"));
     testEyesBlink.setOnClickListener(v -> sendTest("eyes_blink"));
     testProjector.setOnClickListener(v -> sendTest("projector"));
@@ -1246,7 +1287,17 @@ public class MainActivity extends BridgeActivity {
   }
 
   private void markTestSent(String action, String sound) {
-    if ("eyes_steady".equals(action)) {
+    if ("rest_pose".equals(action)) {
+      restPoseOn = !restPoseOn;
+      if (restPoseOn) {
+        walkPoseOn = false;
+      }
+    } else if ("walk_pose".equals(action)) {
+      walkPoseOn = !walkPoseOn;
+      if (walkPoseOn) {
+        restPoseOn = false;
+      }
+    } else if ("eyes_steady".equals(action)) {
       eyesSteadyOn = !eyesSteadyOn;
       if (eyesSteadyOn) {
         eyesBlinkOn = false;
@@ -1320,6 +1371,8 @@ public class MainActivity extends BridgeActivity {
   }
 
   private void paintTestControls() {
+    paintControl(testRestPose, restPoseOn, R.drawable.btn_flat_gray);
+    paintControl(testWalkPose, walkPoseOn, R.drawable.btn_flat_gray);
     paintControl(testEyesSteady, eyesSteadyOn, R.drawable.btn_flat_blue);
     paintControl(testEyesBlink, eyesBlinkOn, R.drawable.btn_flat_blue);
     paintControl(testProjector, projectorOn, R.drawable.btn_flat_teal);
@@ -1372,25 +1425,135 @@ public class MainActivity extends BridgeActivity {
           int action = event.getActionMasked();
           if (action == MotionEvent.ACTION_DOWN) {
             listener.onHold(true);
-            v.setPressed(true);
+            setPadHeld(v, true);
             return true;
           }
           if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             listener.onHold(false);
-            v.setPressed(false);
+            setPadHeld(v, false);
             return true;
           }
           return true;
         });
   }
 
+  private static void setPadHeld(View v, boolean held) {
+    v.setPressed(held);
+    v.setScaleX(held ? 0.94f : 1f);
+    v.setScaleY(held ? 0.94f : 1f);
+    v.refreshDrawableState();
+    v.invalidate();
+  }
+
   private interface HoldListener {
     void onHold(boolean down);
   }
 
+  private void clearPilotLog() {
+    pilotLogLines.clear();
+    lastLoggedCmdMoving = false;
+    lastLoggedCmdKey = "";
+    if (pilotLog != null) {
+      pilotLog.setLines(pilotLogLines);
+    }
+  }
+
+  private void logPad(String name, boolean down) {
+    logPilot(">  PAD  " + name + (down ? "  ON" : "  OFF"));
+  }
+
+  private void logPilot(String line) {
+    Calendar c = Calendar.getInstance();
+    String stamped =
+        String.format(
+            Locale.US,
+            "%02d:%02d:%02d  %s",
+            c.get(Calendar.HOUR_OF_DAY),
+            c.get(Calendar.MINUTE),
+            c.get(Calendar.SECOND),
+            line);
+    if (pilotLogLines.size() >= PILOT_LOG_MAX) {
+      pilotLogLines.remove(0);
+    }
+    pilotLogLines.add(stamped);
+    if (pilotLog != null) {
+      pilotLog.setLines(pilotLogLines);
+    }
+  }
+
+  private void maybeLogLocomotion() {
+    float lx = stickLeft != null ? -stickLeft.getNx() : 0f;
+    float ly = stickLeft != null ? -stickLeft.getNy() : 0f;
+    float rx = stickRight != null ? -stickRight.getNx() : 0f;
+    boolean moving =
+        Math.abs(lx) > 0.12f || Math.abs(ly) > 0.12f || Math.abs(rx) > 0.12f;
+    if (!moving) {
+      if (lastLoggedCmdMoving) {
+        lastLoggedCmdMoving = false;
+        lastLoggedCmdKey = "";
+        logPilot(">  CMD  idle");
+      }
+      return;
+    }
+    String key =
+        String.format(
+            Locale.US,
+            ">  CMD  AV %+.1f  LAT %+.1f  YAW %+.1f",
+            round1(ly),
+            round1(rx),
+            round1(lx));
+    long now = SystemClock.uptimeMillis();
+    if (key.equals(lastLoggedCmdKey) || now - lastCmdLogMs < 400) {
+      lastLoggedCmdMoving = true;
+      return;
+    }
+    lastLoggedCmdKey = key;
+    lastCmdLogMs = now;
+    lastLoggedCmdMoving = true;
+    logPilot(key);
+  }
+
+  private static float round1(float v) {
+    return Math.round(v * 10f) / 10f;
+  }
+
+  private void logRxForPilot(String text) {
+    if (text == null || text.isEmpty()) {
+      return;
+    }
+    try {
+      JSONObject o = new JSONObject(text);
+      String type = o.optString("type");
+      if ("walk_ack".equals(type)) {
+        boolean ok = o.optBoolean("accepted");
+        logPilot(
+            "<  ACK  walk "
+                + o.optString("action")
+                + (ok ? "  OK  " : "  REFUS  ")
+                + o.optString("message"));
+        return;
+      }
+      if ("walk_state".equals(type)) {
+        logPilot(
+            "<  STATE  walk "
+                + (o.optBoolean("running") ? "ON" : "OFF")
+                + "  "
+                + o.optString("message"));
+        return;
+      }
+      if ("log".equals(type)) {
+        String msg = o.optString("message");
+        if (!msg.isEmpty()) {
+          logPilot("<  LOG  " + msg);
+        }
+      }
+    } catch (Exception ignored) {
+    }
+  }
+
   private void clearBindings() {
     statusView = null;
-    rxLine = null;
+    pilotLog = null;
     homeSts = null;
     homeStsBadges = null;
     homeDemoBanner = null;
@@ -1400,6 +1563,8 @@ public class MainActivity extends BridgeActivity {
     shutdownResult = null;
     shutdownSend = null;
     shutdownConfirm = null;
+    testRestPose = null;
+    testWalkPose = null;
     testEyesSteady = null;
     testEyesBlink = null;
     testProjector = null;
@@ -1537,6 +1702,7 @@ public class MainActivity extends BridgeActivity {
           connected = isConnected;
           if (isConnected) {
             connecting = false;
+            logPilot("<  LINK  up");
             if (current == Screen.TESTS) {
               sendTest("list_sounds");
             }
@@ -1570,6 +1736,7 @@ public class MainActivity extends BridgeActivity {
             lastDemoMessage = "BLE déconnecté.";
             lastWalkRunning = false;
             lastWalkMessage = "BLE déconnecté.";
+            logPilot("<  LINK  down");
           }
           refreshBleBanner();
           refreshPilotStatus();
@@ -1585,9 +1752,7 @@ public class MainActivity extends BridgeActivity {
   private void onBleRx(String text) {
     runOnUiThread(
         () -> {
-          if (rxLine != null) {
-            rxLine.setText(text);
-          }
+          logRxForPilot(text);
           applyStatusRx(text);
           applyTestRx(text);
           applyWifiRx(text);
@@ -1812,7 +1977,17 @@ public class MainActivity extends BridgeActivity {
       if ("test_state".equals(type)) {
         String action = o.optString("action");
         boolean active = o.optBoolean("active");
-        if ("eyes_steady".equals(action)) {
+        if ("rest_pose".equals(action)) {
+          restPoseOn = active;
+          if (active) {
+            walkPoseOn = false;
+          }
+        } else if ("walk_pose".equals(action)) {
+          walkPoseOn = active;
+          if (active) {
+            restPoseOn = false;
+          }
+        } else if ("eyes_steady".equals(action)) {
           eyesSteadyOn = active;
           if (active) {
             eyesBlinkOn = false;
@@ -1848,16 +2023,20 @@ public class MainActivity extends BridgeActivity {
                 || message.contains("Projecteur")
                 || message.contains("Haut-parleur")
                 || message.contains("Antennes")
+                || message.contains("Repos")
+                || message.contains("Attente marche")
                 || message.contains("son"))) {
           testsHint.setText(message);
         }
       }
     } catch (Exception ignored) {
       if (testsHint != null
-          && (text.contains("Yeux")
+              && (text.contains("Yeux")
               || text.contains("Projecteur")
               || text.contains("Haut-parleur")
-              || text.contains("Antennes"))) {
+              || text.contains("Antennes")
+              || text.contains("Repos")
+              || text.contains("Attente marche"))) {
         testsHint.setText(text);
       }
     }
@@ -1899,7 +2078,7 @@ public class MainActivity extends BridgeActivity {
     }
     if (stickRight != null) {
       rx = -stickRight.getNx();
-      ry = -stickRight.getNy();
+      ry = 0f;
     }
     try {
       JSONObject o = new JSONObject();
