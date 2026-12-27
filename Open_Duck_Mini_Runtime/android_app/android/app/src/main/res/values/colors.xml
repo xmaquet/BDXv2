@@ -32,4 +32,7 @@
     <color name="metal_scrim">#99101010</color>
     <color name="metal_cutout">#B3121212</color>
     <color name="metal_edge">#1A1A1A</color>
+    <color name="starcom_cyan">#3DFFF3</color>
+    <color name="starcom_red">#FF4E2A</color>
+    <color name="starcom_orange">#FF9A2A</color>
 </resources>

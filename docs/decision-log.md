@@ -498,7 +498,9 @@ La marche **démarre uniquement** sur une **action UI explicite** de l’opérat
 
 **Verrou pieds (2026-12-24, PO) :** `start` seulement si les **deux** switchs sont ON (D-029 : appui = True, G=BCM27 D=BCM22). Le **Pi** refuse, couple pas allumé. `stop` sans condition. Un pied levé **en cours de marche** ne coupe pas (un pas est normal). Pas de bypass. Ce n’est pas une preuve « au sol dans la pièce » : compresser les deux semelles à la main passe le verrou. GPIO lus puis libérés avant que `RLWalk` ouvre `FeetContacts`.
 
-**Principe (2026-12-26, PO) :** le robot est **construit à l’identique** du projet Open Duck Mini → `BEST_WALK_ONNX_2` **doit** permettre une marche fluide. Tant que ce n’est pas le cas, chercher l’écart dans **notre** chaîne (GATT / obs / consignes / IMU / signes), **pas** un nouvel ONNX. **Todo demain :** GATT sans `cutoff_frequency=40`, sans rampe 0,6 s.
+**Principe (2026-12-26, PO) :** le robot est **construit à l’identique** du projet Open Duck Mini → `BEST_WALK_ONNX_2` **doit** permettre une marche fluide. Tant que ce n’est pas le cas, chercher l’écart dans **notre** chaîne (GATT / obs / consignes / IMU / signes), **pas** un nouvel ONNX.
+
+**Alignement amont (2026-12-27) :** GATT ne passe plus `cutoff_frequency=40` ; rampe consignes 0,6 s **retirée**. Reste vs Xbox amont : le pad (deadzone, courbes, un axe à la fois, plafonds). **Plus tard :** bench précis Xbox vs pad sur les `last_commands[:3]` qui entrent dans l’obs.
 
 ---
 

@@ -13,9 +13,8 @@ from mini_bdx_runtime.eyes import Eyes
 from mini_bdx_runtime.sounds import Sounds
 from mini_bdx_runtime.antennas import Antennas
 from mini_bdx_runtime.projector import Projector
-from mini_bdx_runtime.rl_utils import make_action_dict, LowPassActionFilter, slew_toward
+from mini_bdx_runtime.rl_utils import make_action_dict, LowPassActionFilter
 from mini_bdx_runtime.duck_config import DuckConfig
-from mini_bdx_runtime.xbox_controller import X_RANGE, Y_RANGE
 
 import os
 import threading
@@ -95,12 +94,6 @@ class RLWalk:
         self.prev_motor_targets = np.array(self.init_pos.copy())
 
         self.last_commands = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-        self._cmd_slew = [0.0, 0.0, 0.0]
-        self._cmd_slew_limits = [
-            abs(X_RANGE[1]),
-            abs(Y_RANGE[1]),
-            0.3,
-        ]
 
         self.paused = self.duck_config.start_paused
         self._stop = threading.Event()
@@ -236,16 +229,6 @@ class RLWalk:
 
         return freq
 
-    def _slew_locomotion(self, commands):
-        cmds = list(commands)
-        max_step = 1.0 / (self.control_freq * 0.6)
-        for j, limit in enumerate(self._cmd_slew_limits):
-            self._cmd_slew[j] = slew_toward(
-                self._cmd_slew[j], float(cmds[j]), limit * max_step
-            )
-            cmds[j] = self._cmd_slew[j]
-        return cmds
-
     def _wait_imu_ready(self, timeout_s=2.0):
         deadline = time.time() + timeout_s
         while time.time() < deadline:
@@ -273,7 +256,6 @@ class RLWalk:
                     self.last_commands, self.buttons, left_trigger, right_trigger = (
                         self.xbox_controller.get_last_command()
                     )
-                    self.last_commands = self._slew_locomotion(self.last_commands)
                     if self.buttons.dpad_up.triggered:
                         self.phase_frequency_factor_offset += 0.05
                         print(

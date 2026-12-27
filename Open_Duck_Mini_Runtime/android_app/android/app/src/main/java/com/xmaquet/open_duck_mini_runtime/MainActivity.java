@@ -160,7 +160,7 @@ public class MainActivity extends BridgeActivity {
 
   private VirtualStickView stickLeft;
   private YawSliderView stickRight;
-  private Button walkButton;
+  private StarcomButton walkButton;
   private boolean lastWalkRunning;
   private String lastWalkMessage = "";
 
@@ -425,11 +425,11 @@ public class MainActivity extends BridgeActivity {
       return;
     }
     if (lastWalkRunning) {
-      walkButton.setText("Arrêter");
-      walkButton.setBackgroundResource(R.drawable.btn_flat_red);
+      walkButton.setLabel("Arrêter");
+      walkButton.setAccent(ContextCompat.getColor(this, R.color.starcom_red));
     } else {
-      walkButton.setText("Marche");
-      walkButton.setBackgroundResource(R.drawable.btn_flat_green);
+      walkButton.setLabel("Marche");
+      walkButton.setAccent(ContextCompat.getColor(this, R.color.starcom_cyan));
     }
   }
 

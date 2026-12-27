@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-26 soir (pause ; todo marche demain).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-27 (GATT aligné amont : plus de filtre 40 Hz ni rampe).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -75,12 +75,11 @@ Hors périmètre : oreilles / antennes (PWM).
 
 **Sur le Pi (2026-12-26) :** extra `[rl]` (`onnxruntime` **1.32.0**). Politique **active** `BEST_WALK_ONNX_2.onnx`. Calib NDOF **faite**. Pad : slider = **latéral** ±0,20 m/s ; stick haut/bas = avant ±0,15 ; stick G/D = lacet ±0,3 (un axe à la fois). **PO :** robot identique au projet → la politique **doit** marcher ; ne pas changer d’ONNX tant que la boucle GATT n’est pas alignée sur l’amont.
 
-**Todo demain (autorisé, premier travail) :**
+**Fait (2026-12-27) :** GATT **sans** `cutoff_frequency` ; rampe 0,6 s **retirée**. À valider au sol.
 
-1. GATT / `ble_walk` : **ne plus** passer `cutoff_frequency=40` (défaut amont = `None`).
-2. `v2_rl_walk_mujoco` : **retirer** la rampe consignes 0,6 s (ou la désactiver pour l’essai).
-3. Relancer GATT, essai au sol, comparer à la foulée actuelle.
-4. Si inchangé : IMU / signes vitesses / `init_pos` — toujours côté intégration, **pas** un nouvel ONNX.
+**Essai immédiat :** Marche au sol, comparer à la foulée d’hier. Si inchangé : IMU / signes vitesses / `init_pos`.
+
+**Plus tard (PO) :** bench précis **scripts Xbox** vs **pad tablette** — mêmes `last_commands[:3]` (vx, vy, yaw) qui polluent l’obs. Pas maintenant.
 
 **IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. **Calib NDOF :** **faite** (2026-12-26), `~/imu_calib_data.pkl`. `imu_server` / `imu.py` = autre API, pas la marche.
 
@@ -90,4 +89,4 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ---
 
-**Prochaine étape (demain) :** todo marche ci-dessus (filtre + rampe). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024.
+**Prochaine étape :** essai au sol (filtre + rampe retirés). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024. Bench Xbox vs pad **plus tard**.

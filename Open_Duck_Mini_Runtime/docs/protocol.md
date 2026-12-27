@@ -318,7 +318,7 @@ Message **dédié**, **pas** un `ControllerFrame`, **pas** `type: demo`. Le boot
 
 | `action` | Effet |
 |----------|--------|
-| `start` | Arrête une démo si besoin, pause le poll STS, crée `RLWalk` (couple 14 axes), lit le pad tablette. **Verrou pieds (D-031) :** les deux switchs **ON** (D-029, appui = True) **avant** couple. Refus si déjà en cours, pad absent, `.onnx` / `onnxruntime` manquant, un pied OFF, ou lecture GPIO impossible. **Stop** sans condition pieds. Un pied levé **pendant** la marche ne coupe pas. |
+| `start` | Arrête une démo si besoin, pause le poll STS, crée `RLWalk` (couple 14 axes), lit le pad tablette. **Aligné CLI amont (2026-12-27) :** pas de `cutoff_frequency`, pas de rampe consignes. **Verrou pieds (D-031) :** les deux switchs **ON** (D-029, appui = True) **avant** couple. Refus si déjà en cours, pad absent, `.onnx` / `onnxruntime` manquant, un pied OFF, ou lecture GPIO impossible. **Stop** sans condition pieds. Un pied levé **pendant** la marche ne coupe pas. |
 | `stop` | Arrêt boucle, couple off, USB rendu au poll STS. |
 | `status` | `walk_state`. |
 

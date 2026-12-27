@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
@@ -31,14 +32,15 @@
             android:text="Piloter"
             android:textSize="22sp" />
 
-        <Button
+        <com.xmaquet.open_duck_mini_runtime.StarcomButton
             android:id="@+id/btn_walk"
-            style="@style/Bdx.Btn.Pad"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="46dp"
             android:layout_marginEnd="8dp"
-            android:background="@drawable/btn_flat_green"
-            android:text="Marche" />
+            android:minWidth="108dp"
+            app:starcomAccent="@color/starcom_cyan"
+            app:starcomCompact="true"
+            app:starcomLabel="Marche" />
 
         <TextView
             android:id="@+id/pilot_status"
@@ -94,46 +96,42 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <Button
+                    <com.xmaquet.open_duck_mini_runtime.StarcomButton
                         android:id="@+id/btn_ant_g"
-                        style="@style/Bdx.Btn.Pad"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_weight="1"
-                        android:background="@drawable/btn_flat_gray"
-                        android:minHeight="40dp"
-                        android:text="Ant. G" />
+                        app:starcomAccent="@color/starcom_cyan"
+                        app:starcomCompact="true"
+                        app:starcomLabel="Ant. G" />
 
-                    <Button
+                    <com.xmaquet.open_duck_mini_runtime.StarcomButton
                         android:id="@+id/btn_tempo_plus"
-                        style="@style/Bdx.Btn.Pad"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_marginStart="6dp"
-                        android:background="@drawable/btn_flat_gray"
-                        android:minHeight="40dp"
-                        android:text="Tempo +" />
+                        app:starcomAccent="@color/starcom_cyan"
+                        app:starcomCompact="true"
+                        app:starcomLabel="Tempo +" />
 
-                    <Button
+                    <com.xmaquet.open_duck_mini_runtime.StarcomButton
                         android:id="@+id/btn_tempo_minus"
-                        style="@style/Bdx.Btn.Pad"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_marginStart="6dp"
-                        android:background="@drawable/btn_flat_gray"
-                        android:minHeight="40dp"
-                        android:text="Tempo −" />
+                        app:starcomAccent="@color/starcom_cyan"
+                        app:starcomCompact="true"
+                        app:starcomLabel="Tempo −" />
 
-                    <Button
+                    <com.xmaquet.open_duck_mini_runtime.StarcomButton
                         android:id="@+id/btn_ant_d"
-                        style="@style/Bdx.Btn.Pad"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="46dp"
                         android:layout_marginStart="6dp"
                         android:layout_weight="1"
-                        android:background="@drawable/btn_flat_gray"
-                        android:minHeight="40dp"
-                        android:text="Ant. D" />
+                        app:starcomAccent="@color/starcom_cyan"
+                        app:starcomCompact="true"
+                        app:starcomLabel="Ant. D" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -171,25 +169,24 @@
                         android:paddingStart="6dp"
                         android:paddingEnd="6dp">
 
-                        <Button
+                        <com.xmaquet.open_duck_mini_runtime.StarcomButton
                             android:id="@+id/btn_rythme"
-                            style="@style/Bdx.Btn.Pad"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/btn_flat_gray"
-                            android:minHeight="40dp"
-                            android:text="Rythme" />
-
-                        <Button
-                            android:id="@+id/btn_stop"
-                            style="@style/Bdx.Btn.Pad"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:background="@drawable/btn_flat_red"
-                            android:minHeight="40dp"
+                            android:layout_height="46dp"
                             android:minWidth="88dp"
-                            android:text="Stop" />
+                            app:starcomAccent="@color/starcom_cyan"
+                            app:starcomCompact="true"
+                            app:starcomLabel="Rythme" />
+
+                        <com.xmaquet.open_duck_mini_runtime.StarcomButton
+                            android:id="@+id/btn_stop"
+                            android:layout_width="wrap_content"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="6dp"
+                            android:minWidth="88dp"
+                            app:starcomAccent="@color/starcom_red"
+                            app:starcomCompact="true"
+                            app:starcomLabel="Stop" />
                     </LinearLayout>
 
                     <LinearLayout
@@ -240,54 +237,49 @@
             </LinearLayout>
 
             <RelativeLayout
-                android:layout_width="132dp"
-                android:layout_height="132dp"
+                android:layout_width="156dp"
+                android:layout_height="148dp"
                 android:layout_marginStart="6dp">
 
-                <Button
+                <com.xmaquet.open_duck_mini_runtime.StarcomButton
                     android:id="@+id/btn_tete"
-                    style="@style/Bdx.Btn.Pad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="68dp"
+                    android:layout_height="44dp"
                     android:layout_alignParentTop="true"
                     android:layout_centerHorizontal="true"
-                    android:background="@drawable/btn_flat_yellow"
-                    android:minHeight="40dp"
-                    android:text="Tête"
-                    android:textColor="#212529" />
+                    app:starcomAccent="@color/starcom_cyan"
+                    app:starcomCompact="true"
+                    app:starcomLabel="Tête" />
 
-                <Button
+                <com.xmaquet.open_duck_mini_runtime.StarcomButton
                     android:id="@+id/btn_proj"
-                    style="@style/Bdx.Btn.Pad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="68dp"
+                    android:layout_height="44dp"
                     android:layout_alignParentStart="true"
                     android:layout_centerVertical="true"
-                    android:background="@drawable/btn_flat_blue"
-                    android:minHeight="40dp"
-                    android:text="Proj." />
+                    app:starcomAccent="@color/starcom_cyan"
+                    app:starcomCompact="true"
+                    app:starcomLabel="Proj." />
 
-                <Button
+                <com.xmaquet.open_duck_mini_runtime.StarcomButton
                     android:id="@+id/btn_son"
-                    style="@style/Bdx.Btn.Pad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="68dp"
+                    android:layout_height="44dp"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:background="@drawable/btn_flat_red"
-                    android:minHeight="40dp"
-                    android:text="Son" />
+                    app:starcomAccent="@color/starcom_cyan"
+                    app:starcomCompact="true"
+                    app:starcomLabel="Son" />
 
-                <Button
+                <com.xmaquet.open_duck_mini_runtime.StarcomButton
                     android:id="@+id/btn_pause"
-                    style="@style/Bdx.Btn.Pad"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="68dp"
+                    android:layout_height="44dp"
                     android:layout_alignParentBottom="true"
                     android:layout_centerHorizontal="true"
-                    android:background="@drawable/btn_flat_green"
-                    android:minHeight="40dp"
-                    android:text="Pause" />
+                    app:starcomAccent="@color/starcom_cyan"
+                    app:starcomCompact="true"
+                    app:starcomLabel="Pause" />
             </RelativeLayout>
         </LinearLayout>
     </ScrollView>

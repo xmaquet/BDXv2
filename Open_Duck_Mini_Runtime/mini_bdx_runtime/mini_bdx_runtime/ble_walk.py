@@ -275,7 +275,6 @@ class WalkMode:
         rl = RLWalk(
             str(onnx),
             commands=True,
-            cutoff_frequency=40,
             command_controller=self.controller,
         )
         self._rl = rl

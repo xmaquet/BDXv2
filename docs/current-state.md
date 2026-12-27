@@ -1,6 +1,6 @@
 # État actuel — BDXv2
 
-Dernière mise à jour : 2026-12-26 (pause soir : pad / Tests / antennes ; demain = boucle marche alignée amont).
+Dernière mise à jour : 2026-12-27 (GATT marche : plus de filtre 40 Hz ni rampe 0,6 s).
 
 ## Situation du projet
 
@@ -30,13 +30,13 @@ Le robot sert de **banc de dev** (D-020). L’install complète `pi-setup/instal
 
 Surface produit = **UI Android native** (accueil à cartes). WebView / proto Figma **abandonnés**. `android_ui/` gelé.
 
-Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitoring · Éteindre.
+Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitoring · Éteindre. Boutons d’accueil : `StarcomButton` (cadre graphite chanfreiné, liseré cyan segmenté, inserts orange, icône contour + libellé Rajdhani en capitales ; Éteindre en orange-rouge).
 
 **FAIT banc / robot :** scan/connexion GATT ; TX `ControllerFrame` ; RX notify ; Tests accessoires + **Position de repos** / **Position de marche** (`rest_pose` / `walk_pose`, couple ON / 2e tap OFF) ; halt ; badges STS + tension ; hello boot + sons BLE/Wi‑Fi d’init **dans le dépôt et sur le clone Pi**. Tirage aléatoire (pad Son) **sans** WAV système (`BLE_OKAY`, `WIFI_*`, `ENERGY_PROBLEM`).
 
 **Mode démo (D-027) :** presets `nod` / `look_around` / `curious` / **`idle` (Attente, mix d’effets)** / **`idle_mix` (les 3 presets en ordre aléatoire)**. **Cou (ID 30) fixé au repos gravité** dans toutes les salves (plus d’inclinaison arrière « Curieux » : le look-up passe par `head_pitch` seulement). Après salve / Stop : repos **réécrit ~0,7 s** avant couple OFF ; pendant la pause Attente, repos réécrit ~0,4 s. Pause **entre** salves : `period_s` réglable dans **Monitoring** (5–300 s, défaut 30). **Attente / Attente mix : antennes à chaque salve.** Accueil : bandeau jaune **MODE DÉMO EN COURS** tant qu’une séquence tourne. Tête 30–33. Robot **sur support**. `{ "type": "demo" }`. APK **1.3.38**.
 
-**Piloter (APK 1.3.38) :** écran en **trois tiers** (caméra / pad / journal CRT **COMPUTER LOGS**, bouton Clean). Contrat `ControllerFrame` v1 (héritage Xbox, D-018). En-tête : bouton **Marche / Arrêter** (D-031, `{ "type": "walk" }`). **Start refusé** si un switch pied est OFF (G/D, D-029) — autorité Pi. Rangée haute : **Ant. G** · Tempo +/− · **Ant. D**. Stick **Marche** (haut = avant, G/D du stick = lacet **±0,3 rad/s**, un axe à la fois) et **slider Latéral G/D** (relâche = 0, **±0,20 m/s**). Avant/arrière tablette = **±0,15 m/s** (un plafond 0,5 était sous le seuil utile de la politique). Boutons pad : **maintenus** visuellement tant que le doigt est posé (éclairci + enfoncé), relâchés au lever. Pause=A, Son=B, Proj.=X, Tête=Y (**ignoré pendant une session marche**) = tap suffisant côté robot ; Rythme=LB, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop` = **tenir**. Tempo=croix. RB non utilisé. Mapping : `protocol.md`. Journal bas : TX walk, pad ON/OFF, CMD stick, ACK / STATE walk (pas les trames 20 Hz). Stick Marche : deadzone 0,12 + courbe carrée + rampe ~0,6 s. Pendant une démo, les trames Piloter sont **ignorées**. Pendant une session marche, elles alimentent `RLWalk`. Pause (A) ≠ lancer la session.
+**Piloter (APK 1.3.38) :** écran en **trois tiers** (caméra / pad / journal CRT **COMPUTER LOGS**, bouton Clean). Contrat `ControllerFrame` v1 (héritage Xbox, D-018). En-tête : bouton **Marche / Arrêter** (D-031, `{ "type": "walk" }`). **Start refusé** si un switch pied est OFF (G/D, D-029) — autorité Pi. Rangée haute : **Ant. G** · Tempo +/− · **Ant. D**. Stick **Marche** (haut = avant, G/D du stick = lacet **±0,3 rad/s**, un axe à la fois) et **slider Latéral G/D** (relâche = 0, **±0,20 m/s**). Avant/arrière tablette = **±0,15 m/s** (un plafond 0,5 était sous le seuil utile de la politique). Boutons pad : style `StarcomButton` compact (même langage que l’accueil) ; **maintenus** visuellement tant que le doigt est posé (liseré plus lumineux + enfoncé), relâchés au lever. Pause=A, Son=B, Proj.=X, Tête=Y (**ignoré pendant une session marche**) = tap suffisant côté robot ; Rythme=LB, Ant. G=`rt`, Ant. D=`lt`, Stop=`estop` = **tenir**. Tempo=croix. RB non utilisé. Mapping : `protocol.md`. Journal bas : TX walk, pad ON/OFF, CMD stick, ACK / STATE walk (pas les trames 20 Hz). Stick Marche : deadzone 0,12 ; lacet en courbe carrée ; avant/slider linéaires. **Plus de rampe 0,6 s** (2026-12-27). Pendant une démo, les trames Piloter sont **ignorées**. Pendant une session marche, elles alimentent `RLWalk`. Pause (A) ≠ lancer la session.
 
 **Monitoring — santé Pi :** CPU %, charge 1 min, RAM, température SoC, disque `/`, uptime. Poll `{ "type": "sys" }` ~8 s si l’écran est ouvert.
 
@@ -44,7 +44,7 @@ Accueil : Piloter · Tests · **Mode démo** · Vidéo (placeholder) · Monitori
 
 **Pi `duck_config.json` (2026-12-26) :** `projector` / `antennas` / `speaker` = **true** (yeux / micro / caméra restent false). Pendant Marche : **Ant. G/D** = oscillation 1 Hz de l’oreille correspondante (tenir) ; relâché = PWM off. HAT : gauche BCM **12**, droite BCM **13** (inversé vs amont, comme les pieds D-029).
 
-**Pas encore :** marche **fluide** type vidéos Open Duck. PO (2026-12-26) : le robot est **construit à l’identique** → `BEST_WALK_ONNX_2` **doit** pouvoir marcher ; l’écart se cherche dans **notre** boucle, pas un nouvel ONNX. Écarts GATT vs script amont (défaut) : `cutoff_frequency=40`, rampe consignes 0,6 s, pad (deadzone / courbes / un axe à la fois). **Todo demain :** retirer filtre + rampe, consignes plus directes, nouvel essai au sol. Vidéo (D-022, hors BLE) ; **choix de robot** (D-025 — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
+**Pas encore :** marche **fluide** type vidéos Open Duck. PO : robot **identique** → `_2` **doit** marcher ; écart = **notre** chaîne. **2026-12-27 :** filtre 40 Hz et rampe 0,6 s **retirés** (aligné CLI amont). Reste vs Xbox : le pad. **Plus tard :** bench Xbox vs pad sur les consignes obs. Vidéo (D-022, hors BLE) ; **choix de robot** (D-025 — **ne pas coder** maintenant). Scan actuel = premier appareil au service UUID ; nom annoncé = `Open Duck Mini`.
 
 **Pi (2026-12-26) :** extra `[rl]` = `onnxruntime` **1.32.0** (venv ; **1.25.1 abort** à l’import, cpuinfo vendor 0) ; politique active `BEST_WALK_ONNX_2.onnx`. Essai `BEST_WALK_ONNX.onnx` : **pas mieux, voire pire** (PO). Import ONNX uniquement au `start` marche.
 
@@ -94,7 +94,7 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 1. OS neuf + SSH — **fait**.
 2. Script d’install (`pi-setup/`) — **écrit** ; exécution **reportée** (D-020).
 3. App BLE native — **tenue** (Tests, halt, accueil STS, Monitoring, Wi‑Fi banc). Hello Wi‑Fi **codé et tiré** ; valider à l’oreille après restart GATT. Vidéo plus tard.
-4. Commandes hors Tests / marche — **D-031 câblé**. `[rl]` + `_2.onnx` **sur le Pi**. **Demain :** aligner GATT sur l’amont (pas de filtre 40 Hz, pas de rampe 0,6 s).
+4. Commandes hors Tests / marche — **D-031 câblé**. `[rl]` + `_2.onnx` **sur le Pi**. GATT aligné CLI amont (2026-12-27). Reste : essai **au sol**.
 
 ## Classification
 
@@ -128,4 +128,4 @@ Captures locales non suivies : `bdxv2-tablet.png`, `Open_Duck_Mini_Runtime/bdxv2
 - Licence runtime amont.
 - Restart systemd `bdx-ble-robot` : le process ignore SIGTERM (peut rester coincé jusqu’au SIGKILL). Après SIGKILL, **reconnecter** la tablette (GAP peut survivre, ATT mort).
 - Calibration offsets logiciels : **pas requise** tant que le zéro Feetech tient (`joints_offsets` = 0).
-- **Demain — marche :** GATT lance `RLWalk` avec `cutoff_frequency=40` et une rampe 0,6 s absents du CLI amont. Hypothèse PO : les retirer rapproche la foulée des vidéos. Si inchangé : IMU / `joints_sign` / `init_pos` (toujours intégration).
+- Marche GATT (2026-12-27) : plus de `cutoff_frequency=40` ni rampe 0,6 s. Si la foulée reste loin des vidéos : IMU / `joints_sign` / `init_pos`, puis bench Xbox vs pad.

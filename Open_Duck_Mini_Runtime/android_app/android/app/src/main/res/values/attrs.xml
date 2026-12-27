@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="StarcomButton">
+        <attr name="starcomLabel" format="string" />
+        <attr name="starcomIcon" format="reference" />
+        <attr name="starcomAccent" format="color" />
+        <attr name="starcomCompact" format="boolean" />
+    </declare-styleable>
+</resources>
