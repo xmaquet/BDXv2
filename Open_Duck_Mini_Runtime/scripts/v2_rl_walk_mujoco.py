@@ -38,6 +38,9 @@ class RLWalk:
         replay_obs=None,
         cutoff_frequency=None,
         command_controller=None,
+        max_frames=None,
+        freeze_imu=False,
+        valid_phase_start=False,
     ):
 
         self.duck_config = DuckConfig(config_json_path=duck_config_path)
@@ -98,6 +101,10 @@ class RLWalk:
         self.paused = self.duck_config.start_paused
         self._stop = threading.Event()
         self._shut_down = False
+        self.max_frames = None if max_frames is None else int(max_frames)
+        self.track_err = [] if self.max_frames is not None else None
+        self.freeze_imu = bool(freeze_imu)
+        self._frozen_imu = None
 
         self.command_freq = 20  # hz
         if command_controller is not None:
@@ -112,7 +119,10 @@ class RLWalk:
             os.path.join(_SCRIPT_DIR, "polynomial_coefficients.pkl")
         )
         self.imitation_i = 0
-        self.imitation_phase = np.array([0, 0])
+        # Défaut amont [0, 0] (hors cercle). valid_phase_start : [1, 0] = phase 0 réelle.
+        self.imitation_phase = (
+            np.array([1.0, 0.0]) if valid_phase_start else np.array([0.0, 0.0])
+        )
         self.phase_frequency_factor = 1.0
         self.phase_frequency_factor_offset = (
             self.duck_config.phase_frequency_factor_offset
@@ -136,6 +146,21 @@ class RLWalk:
     def get_obs(self):
 
         imu_data = self.imu.get_data()
+        if self.freeze_imu:
+            g = finite_vec3(imu_data.get("gyro") if isinstance(imu_data, dict) else None)
+            a = finite_vec3(
+                imu_data.get("accelero") if isinstance(imu_data, dict) else None
+            )
+            if self._frozen_imu is None and g is not None and a is not None:
+                self._frozen_imu = {"gyro": g.copy(), "accelero": a.copy()}
+                print(
+                    "IMU frozen",
+                    np.around(g, 3),
+                    np.around(a, 3),
+                    flush=True,
+                )
+            if self._frozen_imu is not None:
+                imu_data = self._frozen_imu
 
         dof_pos = self.hwi.get_present_positions(
             ignore=[
@@ -191,11 +216,13 @@ class RLWalk:
         # lower head kps
         kps[5:9] = [8, 8, 8, 8]
 
-        self.hwi.set_kps(kps)
+        # Ne pas écrire P=30 avant la rampe : ça claque l'accroupi. turn_on
+        # avance à MOVE_KP puis applique self.kps.
+        self.hwi.kps = kps
         self.hwi.set_kds(kds)
         self.hwi.turn_on()
 
-        time.sleep(2)
+        time.sleep(0.3)
 
     def request_stop(self):
         self._stop.set()
@@ -376,6 +403,29 @@ class RLWalk:
 
                 self.hwi.set_position_all(action_dict)
 
+                if self.track_err is not None:
+                    present = self.hwi.get_present_positions(
+                        ignore=["left_antenna", "right_antenna"]
+                    )
+                    if present is not None and len(present) == self.num_dofs:
+                        err = np.asarray(present, dtype=float) - np.asarray(
+                            self.motor_targets, dtype=float
+                        )
+                        imu = self.imu.get_data()
+                        self.track_err.append(
+                            (
+                                i,
+                                np.asarray(self.last_action, dtype=float).copy(),
+                                np.asarray(self.motor_targets, dtype=float).copy(),
+                                np.asarray(present, dtype=float).copy(),
+                                err.copy(),
+                                np.asarray(imu["gyro"], dtype=float).copy(),
+                                np.asarray(imu["accelero"], dtype=float).copy(),
+                            )
+                        )
+                    if self.max_frames is not None and (i + 1) >= self.max_frames:
+                        self._stop.set()
+
                 i += 1
 
                 took = time.time() - t
@@ -393,6 +443,37 @@ class RLWalk:
             self.shutdown()
             if self.save_obs:
                 pickle.dump(self.saved_obs, open("robot_saved_obs.pkl", "wb"))
+            if self.track_err:
+                names = list(self.hwi.joints.keys())
+                n = len(self.track_err)
+                first, last = self.track_err[0], self.track_err[-1]
+                amax = np.max([np.abs(row[1]) for row in self.track_err], axis=0)
+                absmax = np.max([np.abs(row[4]) for row in self.track_err], axis=0)
+                print(f"phase C : {n} frames", flush=True)
+                print(
+                    "imu0 gyro",
+                    np.around(first[5], 3),
+                    "acc",
+                    np.around(first[6], 3),
+                    flush=True,
+                )
+                print(
+                    "imuN gyro",
+                    np.around(last[5], 3),
+                    "acc",
+                    np.around(last[6], 3),
+                    flush=True,
+                )
+                print(
+                    f"{'joint':<18} {'act0':>7} {'|act|max':>8} {'|err|max':>8} {'last err':>8}",
+                    flush=True,
+                )
+                for j, name in enumerate(names):
+                    print(
+                        f"{name:<18} {first[1][j]:7.3f} {amax[j]:8.3f} "
+                        f"{absmax[j]:8.3f} {last[4][j]:8.3f}",
+                        flush=True,
+                    )
             print("TURNING OFF")
 
 

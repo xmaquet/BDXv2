@@ -9,6 +9,12 @@ Desktop.ini
 .env.*
 !.env.example
 
+# IDE, probes one-off, captures locales
+**/.idea/
+**/scripts/_tmp_*.py
+bdxv2-tablet.png
+Open_Duck_Mini_Runtime/bdxv2-now.png
+
 # Python (racine)
 .venv/
 __pycache__/

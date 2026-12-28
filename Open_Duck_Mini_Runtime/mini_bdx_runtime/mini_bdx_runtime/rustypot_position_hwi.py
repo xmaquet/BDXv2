@@ -78,6 +78,12 @@ class HWI:
 
         self.io = open_feetech_io(usb_port, 1000000)
 
+    # Rampe vers init_pos (pose marche). Distinct de la rampe consignes 0,6 s retirée (D-031).
+    MOVE_KP = 8
+    POSE_MOVE_S = 3.0
+    POSE_PERIOD_S = 0.05
+    KP_RAMP_S = 1.0
+
     def set_kps(self, kps):
         self.kps = kps
         self.io.set_kps(list(self.joints.values()), self.kps)
@@ -89,17 +95,114 @@ class HWI:
     def set_kp(self, id, kp):
         self.io.set_kps([id], [kp])
 
-    def turn_on(self):
-        self.io.set_kps(list(self.joints.values()), self.low_torque_kps)
-        print("turn on : low KPS set")
-        time.sleep(1)
+    @staticmethod
+    def ease_cosine(u: float) -> float:
+        u = min(1.0, max(0.0, float(u)))
+        return 0.5 - 0.5 * math.cos(math.pi * u)
 
-        self.set_position_all(self.init_pos)
-        print("turn on : init pos set")
+    def goto_positions(
+        self,
+        joints_positions,
+        duration_s: float | None = None,
+        period: float | None = None,
+        should_stop=None,
+    ) -> bool:
+        """Rampe cosine depuis le présent jusqu'aux cibles. False si interrompu."""
+        duration_s = self.POSE_MOVE_S if duration_s is None else float(duration_s)
+        period = self.POSE_PERIOD_S if period is None else float(period)
+        names = [n for n in self.joints.keys() if n in joints_positions]
+        if duration_s <= 0:
+            self.set_position_all(joints_positions)
+            return True
+        present = self.get_present_positions()
+        if present is None:
+            self.set_position_all(joints_positions)
+            time.sleep(duration_s)
+            return True
+        present_names = list(self.joints.keys())
+        start = {}
+        for i, n in enumerate(present_names):
+            if n in joints_positions and i < len(present):
+                start[n] = float(present[i])
+        for n in names:
+            if n not in start:
+                start[n] = float(joints_positions[n])
+        t0 = time.time()
+        duration_s = max(0.5, duration_s)
+        while True:
+            if should_stop is not None and should_stop():
+                return False
+            u = min(1.0, (time.time() - t0) / duration_s)
+            s = self.ease_cosine(u)
+            now = {
+                n: start[n] + (float(joints_positions[n]) - start[n]) * s
+                for n in names
+            }
+            self.set_position_all(now)
+            if u >= 1.0:
+                return True
+            time.sleep(period)
 
-        time.sleep(1)
+    def present_dict(self):
+        present = self.get_present_positions()
+        if present is None:
+            return None
+        names = list(self.joints.keys())
+        return {
+            n: float(present[i])
+            for i, n in enumerate(names)
+            if i < len(present)
+        }
 
-        self.io.set_kps(list(self.joints.values()), self.kps)
+    def arm_at_present(self) -> None:
+        """Consigne = pose actuelle, puis couple à MOVE_KP. Évite le claquage vers l'ancienne goal."""
+        ids = list(self.joints.values())
+        pose = self.present_dict()
+        if pose is not None:
+            self.set_position_all(pose)
+            time.sleep(0.05)
+        try:
+            self.io.enable_torque(ids)
+        except Exception:
+            pass
+        self.io.set_kps(ids, [self.MOVE_KP] * len(ids))
+        self.io.set_kds(ids, [0] * len(ids))
+        time.sleep(0.1)
+
+    def ramp_kps(self, start_kps, end_kps, duration_s: float | None = None) -> None:
+        ids = list(self.joints.values())
+        duration_s = self.KP_RAMP_S if duration_s is None else float(duration_s)
+        start_kps = [float(x) for x in start_kps]
+        end_kps = [float(x) for x in end_kps]
+        if duration_s <= 0:
+            self.io.set_kps(ids, end_kps)
+            self.kps = list(end_kps)
+            return
+        steps = max(1, int(duration_s / self.POSE_PERIOD_S))
+        for i in range(1, steps + 1):
+            s = i / steps
+            now = [int(round(a + (b - a) * s)) for a, b in zip(start_kps, end_kps)]
+            self.io.set_kps(ids, now)
+            time.sleep(self.POSE_PERIOD_S)
+        end_i = [int(round(x)) for x in end_kps]
+        self.io.set_kps(ids, end_i)
+        self.kps = list(end_i)
+
+    def turn_on(self, duration_s: float | None = None):
+        ids = list(self.joints.values())
+        self.arm_at_present()
+        print("turn on : hold present")
+
+        reached = self.goto_positions(self.init_pos, duration_s=duration_s)
+        print("turn on : init pos reached" if reached else "turn on : init pos interrupted")
+
+        t0 = time.time()
+        while time.time() - t0 < 0.4:
+            self.set_position_all(self.init_pos)
+            time.sleep(self.POSE_PERIOD_S)
+
+        final_kps = list(self.kps)
+        self.ramp_kps([self.MOVE_KP] * len(ids), final_kps)
         print("turn on : high kps")
 
     def turn_off(self):

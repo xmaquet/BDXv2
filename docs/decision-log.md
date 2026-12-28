@@ -500,7 +500,11 @@ La marche **démarre uniquement** sur une **action UI explicite** de l’opérat
 
 **Principe (2026-12-26, PO) :** le robot est **construit à l’identique** du projet Open Duck Mini → `BEST_WALK_ONNX_2` **doit** permettre une marche fluide. Tant que ce n’est pas le cas, chercher l’écart dans **notre** chaîne (GATT / obs / consignes / IMU / signes), **pas** un nouvel ONNX.
 
-**Alignement amont (2026-12-27) :** GATT ne passe plus `cutoff_frequency=40` ; rampe consignes 0,6 s **retirée**. Reste vs Xbox amont : le pad (deadzone, courbes, un axe à la fois, plafonds). **Plus tard :** bench précis Xbox vs pad sur les `last_commands[:3]` qui entrent dans l’obs.
+**Alignement amont (2026-12-27) :** GATT ne passe plus `cutoff_frequency=40` ; rampe consignes 0,6 s **retirée**.
+
+**Rampe pose marche (2026-12-28, PO) :** la mise en `init_pos` (Tests `walk_pose` et `HWI.turn_on` au start marche) ne doit plus être une consigne unique. Consigne = pose actuelle **avant** le couple ; rampe cosine **3 s** à P=8 ; P 8→30 en 1 s. **Ce n’est pas** la rampe consignes vx/yaw retirée le 27. `rest_pose` emprunte la même rampe. **Validé PO** (SSH `walk_pose_ramp.py`). GATT relancé **2026-12-28 11:45**. Redéploiement : `docs/deploy.md`.
+
+**Bench pad vs Xbox (2026-12-27, PO) :** mêmes axes `lx,ly,rx` → `last_commands[:3]` **différents**. Xbox : stick X = latéral, stick D X = lacet **±1**. Tablette : stick X = lacet ±0,2, slider = latéral, un axe, échelles, rampe 0,25 s. Mode essai `{ "type":"test", "action":"pad_xbox" }` (APK 1.3.39) : maths **identiques** à `xbox_controller.py`, y compris lacet ±1. **Pas** le produit (D-018). `pad_tablet` pour revenir. Autorisé pendant la marche (pas d’USB).
 
 ---
 

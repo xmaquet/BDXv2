@@ -99,6 +99,7 @@ public class MainActivity extends BridgeActivity {
   private boolean expectingHalt;
   private Button testRestPose;
   private Button testWalkPose;
+  private Button testPadXbox;
   private Button testEyesSteady;
   private Button testEyesBlink;
   private Button testProjector;
@@ -107,6 +108,7 @@ public class MainActivity extends BridgeActivity {
   private GridLayout testSounds;
   private boolean restPoseOn;
   private boolean walkPoseOn;
+  private boolean padXboxOn;
   private boolean eyesSteadyOn;
   private boolean eyesBlinkOn;
   private boolean projectorOn;
@@ -470,6 +472,7 @@ public class MainActivity extends BridgeActivity {
     testsHint = view.findViewById(R.id.tests_hint);
     testRestPose = view.findViewById(R.id.test_rest_pose);
     testWalkPose = view.findViewById(R.id.test_walk_pose);
+    testPadXbox = view.findViewById(R.id.test_pad_xbox);
     testEyesSteady = view.findViewById(R.id.test_eyes_steady);
     testEyesBlink = view.findViewById(R.id.test_eyes_blink);
     testProjector = view.findViewById(R.id.test_projector);
@@ -478,6 +481,7 @@ public class MainActivity extends BridgeActivity {
     testSounds = view.findViewById(R.id.test_sounds);
     testRestPose.setOnClickListener(v -> sendTest("rest_pose"));
     testWalkPose.setOnClickListener(v -> sendTest("walk_pose"));
+    testPadXbox.setOnClickListener(v -> sendTest(padXboxOn ? "pad_tablet" : "pad_xbox"));
     testEyesSteady.setOnClickListener(v -> sendTest("eyes_steady"));
     testEyesBlink.setOnClickListener(v -> sendTest("eyes_blink"));
     testProjector.setOnClickListener(v -> sendTest("projector"));
@@ -1297,6 +1301,10 @@ public class MainActivity extends BridgeActivity {
       if (walkPoseOn) {
         restPoseOn = false;
       }
+    } else if ("pad_xbox".equals(action)) {
+      padXboxOn = true;
+    } else if ("pad_tablet".equals(action)) {
+      padXboxOn = false;
     } else if ("eyes_steady".equals(action)) {
       eyesSteadyOn = !eyesSteadyOn;
       if (eyesSteadyOn) {
@@ -1373,6 +1381,7 @@ public class MainActivity extends BridgeActivity {
   private void paintTestControls() {
     paintControl(testRestPose, restPoseOn, R.drawable.btn_flat_gray);
     paintControl(testWalkPose, walkPoseOn, R.drawable.btn_flat_gray);
+    paintControl(testPadXbox, padXboxOn, R.drawable.btn_flat_gray);
     paintControl(testEyesSteady, eyesSteadyOn, R.drawable.btn_flat_blue);
     paintControl(testEyesBlink, eyesBlinkOn, R.drawable.btn_flat_blue);
     paintControl(testProjector, projectorOn, R.drawable.btn_flat_teal);
@@ -1565,6 +1574,7 @@ public class MainActivity extends BridgeActivity {
     shutdownConfirm = null;
     testRestPose = null;
     testWalkPose = null;
+    testPadXbox = null;
     testEyesSteady = null;
     testEyesBlink = null;
     testProjector = null;
@@ -1987,6 +1997,10 @@ public class MainActivity extends BridgeActivity {
           if (active) {
             restPoseOn = false;
           }
+        } else if ("pad_xbox".equals(action)) {
+          padXboxOn = active;
+        } else if ("pad_tablet".equals(action)) {
+          padXboxOn = false;
         } else if ("eyes_steady".equals(action)) {
           eyesSteadyOn = active;
           if (active) {

@@ -14,6 +14,7 @@ from mini_bdx_runtime.xbox_bridge import (
     isolate_stick_intent,
     shape_axis,
     shape_stick,
+    slew_tablet_locomotion,
     tablet_lin_command,
     tablet_locomotion_commands,
     tablet_yaw_command,
@@ -40,9 +41,9 @@ class ShapeStickTests(unittest.TestCase):
 
 class TabletYawTests(unittest.TestCase):
     def test_full_deflection_is_capped(self):
-        self.assertAlmostEqual(tablet_yaw_command(1.0), 0.3)
-        self.assertAlmostEqual(tablet_yaw_command(-1.0), -0.3)
-        self.assertAlmostEqual(TABLET_YAW_SCALE, 0.3)
+        self.assertAlmostEqual(tablet_yaw_command(1.0), 0.2)
+        self.assertAlmostEqual(tablet_yaw_command(-1.0), -0.2)
+        self.assertAlmostEqual(TABLET_YAW_SCALE, 0.2)
 
     def test_center_is_zero(self):
         self.assertEqual(tablet_yaw_command(0.0), 0.0)
@@ -58,14 +59,14 @@ class TabletLinTests(unittest.TestCase):
             tablet_lin_command(-1.0, X_RANGE[0], X_RANGE[1], TABLET_X_SCALE),
             X_RANGE[0] * TABLET_X_SCALE,
         )
-        self.assertAlmostEqual(X_RANGE[1] * TABLET_X_SCALE, 0.15)
+        self.assertAlmostEqual(X_RANGE[1] * TABLET_X_SCALE, 0.10, places=2)
 
     def test_full_lateral_is_trained_max(self):
         self.assertAlmostEqual(
             tablet_lin_command(1.0, Y_RANGE[0], Y_RANGE[1], TABLET_Y_SCALE),
             Y_RANGE[1] * TABLET_Y_SCALE,
         )
-        self.assertAlmostEqual(Y_RANGE[1] * TABLET_Y_SCALE, 0.2)
+        self.assertAlmostEqual(Y_RANGE[1] * TABLET_Y_SCALE, 0.12, places=2)
 
     def test_center_is_zero(self):
         self.assertEqual(tablet_lin_command(0.0, X_RANGE[0], X_RANGE[1], TABLET_X_SCALE), 0.0)
@@ -114,6 +115,13 @@ class ShapeAxisLinearTests(unittest.TestCase):
         mid = STICK_DEADZONE + 0.5 * (1.0 - STICK_DEADZONE)
         got = shape_axis(mid, square=False)
         self.assertAlmostEqual(got, 0.5)
+
+
+class TabletSlewTests(unittest.TestCase):
+    def test_slew_does_not_jump_to_target(self):
+        stepped = slew_tablet_locomotion([0.0, 0.0, 0.0], (0.10, 0.0, 0.0), 20.0)
+        self.assertGreater(stepped[0], 0.0)
+        self.assertLess(stepped[0], 0.10)
 
 
 class SlewTowardTests(unittest.TestCase):

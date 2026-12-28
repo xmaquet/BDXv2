@@ -31,12 +31,14 @@ from typing import Any, Optional
 import numpy as np
 
 from mini_bdx_runtime.buttons import Buttons
+from mini_bdx_runtime.rl_utils import slew_toward
 from mini_bdx_runtime.xbox_controller import (
     HEAD_PITCH_RANGE,
     HEAD_ROLL_RANGE,
     HEAD_YAW_RANGE,
     X_RANGE,
     Y_RANGE,
+    xbox_locomotion_commands,
 )
 
 
@@ -45,10 +47,11 @@ def _clamp(x: float, lo: float, hi: float) -> float:
 
 
 STICK_DEADZONE = 0.12
-TABLET_X_SCALE = 1.0
-TABLET_Y_SCALE = 1.0
-# Politique AWD entraînée à ±0,3 rad/s (pas YAW_RANGE Xbox ±1).
-TABLET_YAW_SCALE = 0.3
+# Fond de pad ≠ max entraîné : 0,15 / 0,20 font basculer (logs 2026-12-27).
+TABLET_X_SCALE = 2.0 / 3.0  # ±0,10 m/s (au-dessus du seuil ~0,075)
+TABLET_Y_SCALE = 0.6  # ±0,12 m/s
+TABLET_YAW_SCALE = 0.2
+TABLET_CMD_SLEW_S = 0.25
 
 
 def tablet_lin_command(
@@ -61,9 +64,26 @@ def tablet_lin_command(
 
 
 def tablet_yaw_command(shaped_axis: float) -> float:
-    """Lacet tablette : plafond entraîné ±0,3 rad/s."""
+    """Lacet tablette : sous le max entraîné ±0,3 (pad trop brutal)."""
     axis = float(shaped_axis)
     return axis * TABLET_YAW_SCALE
+
+
+def slew_tablet_locomotion(
+    current: list[float], target: tuple[float, float, float], command_freq: float
+) -> list[float]:
+    """Rampe courte type pouce analogique. Pas dans RLWalk (reste amont)."""
+    dt = 1.0 / max(float(command_freq), 1.0)
+    max_frac = dt / TABLET_CMD_SLEW_S
+    limits = (
+        abs(X_RANGE[1]) * TABLET_X_SCALE,
+        abs(Y_RANGE[1]) * TABLET_Y_SCALE,
+        TABLET_YAW_SCALE,
+    )
+    out = list(current)
+    for j in range(3):
+        out[j] = slew_toward(out[j], float(target[j]), limits[j] * max_frac)
+    return out
 
 
 def isolate_stick_intent(l_x: float, l_y: float) -> tuple[float, float]:
@@ -203,12 +223,15 @@ class AndroidBridgeController:
         command_freq: float,
         only_head_control: bool = False,
         virtual: Optional[VirtualJoystickState] = None,
+        pad_map: str = "tablet",
     ):
         self.command_freq = command_freq
         self.only_head_control = only_head_control
         self.head_control_mode = only_head_control
 
         self.last_commands = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+        self._cmd_slew = [0.0, 0.0, 0.0]
+        self.pad_map = "xbox" if str(pad_map).strip().lower() == "xbox" else "tablet"
         self.last_left_trigger = 0.0
         self.last_right_trigger = 0.0
 
@@ -234,6 +257,14 @@ class AndroidBridgeController:
         if locked:
             self.head_control_mode = False
 
+    def set_pad_map(self, mapping: str) -> str:
+        """tablet = produit ; xbox = même maths que xbox_controller (essai)."""
+        name = "xbox" if str(mapping).strip().lower() == "xbox" else "tablet"
+        self.pad_map = name
+        self._cmd_slew = [0.0, 0.0, 0.0]
+        print(f"PAD MAP {name}", flush=True)
+        return name
+
     def _commands_worker(self) -> None:
         while True:
             self.cmd_queue.put(self._compute_commands())
@@ -245,6 +276,7 @@ class AndroidBridgeController:
 
         if st.estop:
             self._prev_y = False
+            self._cmd_slew = [0.0, 0.0, 0.0]
             return (
                 np.zeros(7, dtype=float),
                 False,
@@ -274,10 +306,23 @@ class AndroidBridgeController:
         last_commands = list(self.last_commands)
 
         if not self.head_control_mode:
-            last_commands[0], last_commands[1], last_commands[2] = (
-                tablet_locomotion_commands(l_x, l_y, r_x)
-            )
+            if self.pad_map == "xbox":
+                last_commands[0], last_commands[1], last_commands[2] = (
+                    xbox_locomotion_commands(st.lx, st.ly, st.rx)
+                )
+                self._cmd_slew = [
+                    float(last_commands[0]),
+                    float(last_commands[1]),
+                    float(last_commands[2]),
+                ]
+            else:
+                target = tablet_locomotion_commands(l_x, l_y, r_x)
+                self._cmd_slew = slew_tablet_locomotion(
+                    self._cmd_slew, target, self.command_freq
+                )
+                last_commands[0], last_commands[1], last_commands[2] = self._cmd_slew
         else:
+            self._cmd_slew = [0.0, 0.0, 0.0]
             last_commands[0] = 0.0
             last_commands[1] = 0.0
             last_commands[2] = 0.0

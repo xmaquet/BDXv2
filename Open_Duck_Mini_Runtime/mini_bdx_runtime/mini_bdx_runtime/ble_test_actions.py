@@ -22,6 +22,7 @@ class AccessoryTests:
         self._hold_kind = ""
         self.last_result = ""
         self.last_state: dict[str, Any] | None = None
+        self._pad_ctrl: Any = None
 
     def dispatch(self, action: str, sound: str | None = None) -> str:
         try:
@@ -31,6 +32,8 @@ class AccessoryTests:
                 return self._speaker(sound)
             if action in ("rest_pose", "walk_pose"):
                 return self._toggle_pose(action)
+            if action in ("pad_xbox", "pad_tablet"):
+                return self._pad_map("xbox" if action == "pad_xbox" else "tablet")
             fn = {
                 "eyes_steady": self._eyes_steady,
                 "eyes_blink": self._eyes_blink,
@@ -43,6 +46,26 @@ class AccessoryTests:
             return fn()
         except Exception as e:
             return f"{action} erreur: {e}"
+
+    def bind_pad(self, ctrl: Any) -> None:
+        self._pad_ctrl = ctrl
+
+    def _pad_map(self, mapping: str) -> str:
+        if self._pad_ctrl is None or not hasattr(self._pad_ctrl, "set_pad_map"):
+            return self._set_state("pad_xbox", False, "Pad : pont non prêt")
+        name = self._pad_ctrl.set_pad_map(mapping)
+        xbox = name == "xbox"
+        if xbox:
+            return self._set_state(
+                "pad_xbox",
+                True,
+                "Pad Xbox : stick G/D = latéral, slider = lacet ±1 (labels Piloter faux)",
+            )
+        return self._set_state(
+            "pad_tablet",
+            False,
+            "Pad tablette : stick G/D = lacet, slider = latéral",
+        )
 
     def release_hw(self) -> None:
         """Libère le Waveshare (marche / démo / halt). Couple OFF."""
@@ -145,14 +168,13 @@ class AccessoryTests:
             else:
                 targets = {name: cfg.rest_software(name) for name in names}
                 hold_kps = [16] * len(ids)
-            hwi.io.enable_torque(ids)
-            hwi.io.set_kps(ids, [8] * len(ids))
-            hwi.io.set_kds(ids, [0] * len(ids))
-            hwi.set_position_all(targets)
-            time.sleep(1.2)
-            if self._rest_stop.is_set():
+            hwi.arm_at_present()
+            reached = hwi.goto_positions(
+                targets, should_stop=self._rest_stop.is_set
+            )
+            if not reached or self._rest_stop.is_set():
                 return
-            hwi.io.set_kps(ids, hold_kps)
+            hwi.ramp_kps([hwi.MOVE_KP] * len(ids), hold_kps)
             self.last_state = {
                 "type": "test_state",
                 "v": 1,

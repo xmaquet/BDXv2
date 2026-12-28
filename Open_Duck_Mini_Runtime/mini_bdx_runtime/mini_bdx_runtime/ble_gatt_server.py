@@ -90,11 +90,16 @@ def _try_apply_json_frames(
             elif obj.get("type") == "sys" and sysinfo is not None:
                 sysinfo.request(obj)
             elif obj.get("type") == "test" and tests is not None:
-                if walk is not None and walk.running:
+                action = str(obj.get("action", ""))
+                if action in ("pad_xbox", "pad_tablet"):
+                    result = tests.dispatch(action)
+                    tests.last_result = result
+                    print(f"[ble_gatt] test {action} → {result}", flush=True)
+                elif walk is not None and walk.running:
                     tests.last_state = {
                         "type": "test_state",
                         "v": 1,
-                        "action": str(obj.get("action", "")),
+                        "action": action,
                         "active": False,
                         "message": "Marche en cours — Arrêter d’abord",
                     }
@@ -109,7 +114,6 @@ def _try_apply_json_frames(
                     }
                     print("[ble_gatt] test ignoré (démo)", flush=True)
                 else:
-                    action = str(obj.get("action", ""))
                     sound = obj.get("sound")
                     result = tests.dispatch(action, sound=None if sound is None else str(sound))
                     tests.last_result = result
@@ -179,6 +183,12 @@ def main() -> None:
     ap.add_argument("--name", default="Open Duck Mini", help="Nom affiché en publicité BLE")
     ap.add_argument("--freq", type=float, default=20.0, help="Hz pour AndroidBridgeController")
     ap.add_argument("--head-only", action="store_true", help="only_head_control")
+    ap.add_argument(
+        "--pad-map",
+        choices=("tablet", "xbox"),
+        default="tablet",
+        help="Mapping locomotion : tablet (produit) ou xbox (essai, mêmes maths que xbox_controller)",
+    )
     ap.add_argument("--dump", action="store_true", help="Afficher get_last_command() périodiquement")
     ap.add_argument("--no-hello", action="store_true", help="Ne pas jouer la séquence de démarrage (yeux / antennes / happy1)")
     ap.add_argument("--no-agent", action="store_true", help="Ne pas enregistrer NoIoAgent (si pairing déjà géré)")
@@ -402,9 +412,13 @@ def main() -> None:
         await advert.register(bus, adapter=adapter)
 
         ctrl = AndroidBridgeController(
-            args.freq, only_head_control=args.head_only, virtual=shared_virtual
+            args.freq,
+            only_head_control=args.head_only,
+            virtual=shared_virtual,
+            pad_map=args.pad_map,
         )
         shared_walk.set_controller(ctrl)
+        shared_tests.bind_pad(ctrl)
 
         print(
             "[ble_gatt] Publicité + service enregistrés. Connecte la tablette (scan filtré sur ce service UUID).",

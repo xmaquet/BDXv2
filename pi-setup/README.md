@@ -26,6 +26,10 @@ Clone neuf : sparse checkout (`Open_Duck_Mini_Runtime` + `pi-setup` seulement) �
 
 ## Après install
 
+Ce script **ne** pose **pas** le GATT au boot, le halt, le Wi‑Fi BLE, ni `[rl]` / l’ONNX.
+
+Suite complète (robot neuf ou mise à jour d’un banc) : [`docs/deploy.md`](../docs/deploy.md).
+
 ```bash
 bash ~/BDXv2/Open_Duck_Mini_Runtime/scripts/run_bdx_lab.sh
 ```

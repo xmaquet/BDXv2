@@ -1,6 +1,6 @@
 # Prochain travail
 
-Roadmap révisée (2026-08-24, PO). Point 2026-12-27 (GATT aligné amont : plus de filtre 40 Hz ni rampe).
+Roadmap révisée (2026-08-24, PO). Point 2026-12-28 (rampe pose marche validée PO).
 
 ## Lot 0 — Monorepo BDXv2
 
@@ -34,7 +34,7 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ## Lot 3 — App Android BLE native
 
-**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.38**. Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
+**Statut :** **tenu** : 3a, Tests, halt, hello, accueil STS, Monitoring, Wi‑Fi banc (D-023), **Mode démo (D-027)**, bouton marche Piloter (D-031). APK **1.3.39**. Cou 30 au repos gravité (2026-09-05). Prompt démo : `docs/hardware/PROMPT-agent-demo-mode.md`.
 
 **Reste lot 3 :** après un SIGKILL GATT, **reconnecter** la tablette (bandeau CONNECTÉ n’implique pas un ATT vivant). Valider visuellement Curieux / Attente mix (cou pas coincé en arrière).
 
@@ -73,13 +73,15 @@ Hors périmètre : oreilles / antennes (PWM).
 
 **Statut :** **câblage écrit** (2026-12-23). **D-031 :** bouton **Marche / Arrêter** dans Piloter ; `{ "type": "walk" }` ; un process GATT ; **verrou 2 pieds ON** au start (2026-12-24). **Pas** de manette Xbox (D-018).
 
-**Sur le Pi (2026-12-26) :** extra `[rl]` (`onnxruntime` **1.32.0**). Politique **active** `BEST_WALK_ONNX_2.onnx`. Calib NDOF **faite**. Pad : slider = **latéral** ±0,20 m/s ; stick haut/bas = avant ±0,15 ; stick G/D = lacet ±0,3 (un axe à la fois). **PO :** robot identique au projet → la politique **doit** marcher ; ne pas changer d’ONNX tant que la boucle GATT n’est pas alignée sur l’amont.
+**Sur le Pi (2026-12-26) :** extra `[rl]` (`onnxruntime` **1.32.0**). Politique **active** `BEST_WALK_ONNX_2.onnx`. Calib NDOF **faite**. Pad tablette (pont) : slider = **latéral** ±0,12 m/s ; stick haut/bas = avant ±0,10 ; stick G/D = lacet ±0,2 (un axe à la fois) ; rampe 0,25 s. Max entraîné 0,15 / 0,20 / 0,3 trop brutal au pouce. **PO :** robot identique au projet → la politique **doit** marcher ; ne pas changer d’ONNX tant que la chaîne GATT n’est pas close.
 
 **Fait (2026-12-27) :** GATT **sans** `cutoff_frequency` ; rampe 0,6 s **retirée**. À valider au sol.
 
-**Essai immédiat :** Marche au sol, comparer à la foulée d’hier. Si inchangé : IMU / signes vitesses / `init_pos`.
+**Essai immédiat :** C sol **suivi OK**. Premier coup de hanche déjà dans l’inférence (IMU calme). **Pas** un nouvel ONNX (D-031).
 
-**Plus tard (PO) :** bench précis **scripts Xbox** vs **pad tablette** — mêmes `last_commands[:3]` (vx, vy, yaw) qui polluent l’obs. Pas maintenant.
+**Discord (`docs/knowledge/discord-bdx.md`, notes communautaires, 2026-12-28) :** ne pas coller une PISTE Discord sans mesure. Grille §11 vs notre banc : pieds L/R, signes, IMU brute / `upside_down`, mapping pad — **déjà clos**. Tension sous petit effort : jambes ~8,0 V, **pas** de sag 5,6 V — ne pas recâbler. Reste ouvert avant un autre 2 s politique : variante STS (C001/C044 inconnue), masse (projecteur, HP), offsets yaw 10/20, pieds frame par frame. Cadence `phase_frequency_factor_offset` **en dernier**.
+
+**Bench pad vs Xbox (2026-12-27) :** essai `pad_xbox` dans Tests — **fait**, pas le produit (D-018). N’a pas débloqué la marche.
 
 **IMU (D-030) :** **sens validé** (2026-12-23). Canon `raw_imu.py` ; flag Pi `imu_upside_down: true` ; I2C ARM on. **Calib NDOF :** **faite** (2026-12-26), `~/imu_calib_data.pkl`. `imu_server` / `imu.py` = autre API, pas la marche.
 
@@ -89,4 +91,4 @@ Hors périmètre : oreilles / antennes (PWM).
 
 ---
 
-**Prochaine étape :** essai au sol (filtre + rampe retirés). **Pas** le lot 2. **Pas** D-025 / D-026 / reste D-024. Bench Xbox vs pad **plus tard**.
+**Prochaine étape :** diagnostic marche (premier coup de hanche / pieds frame par frame). Redéploiement : [`docs/deploy.md`](deploy.md). **Pas** le lot 2 sur le banc actuel. **Pas** D-025 / D-026 / reste D-024. Pas de nouvel ONNX. **Pas** recâbler l’alim.

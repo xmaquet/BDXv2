@@ -10,6 +10,17 @@ X_RANGE = [-0.15, 0.15]
 Y_RANGE = [-0.2, 0.2]
 YAW_RANGE = [-1.0, 1.0]
 
+
+def xbox_locomotion_commands(l_x: float, l_y: float, r_x: float) -> tuple[float, float, float]:
+    """Mapping amont : stick G X = latéral, stick G Y = avant, stick D X = lacet ±1."""
+    lin_vel_y = float(l_x)
+    lin_vel_x = float(l_y)
+    ang_vel = float(r_x)
+    lin_vel_x *= abs(X_RANGE[1] if lin_vel_x >= 0 else X_RANGE[0])
+    lin_vel_y *= abs(Y_RANGE[1] if lin_vel_y >= 0 else Y_RANGE[0])
+    ang_vel *= abs(YAW_RANGE[1] if ang_vel >= 0 else YAW_RANGE[0])
+    return lin_vel_x, lin_vel_y, ang_vel
+
 # rads
 NECK_PITCH_RANGE = [-0.34, 1.1]
 HEAD_PITCH_RANGE = [-0.78, 0.3]
@@ -75,27 +86,9 @@ class XBoxController:
             right_trigger = 0
 
         if not self.head_control_mode:
-            lin_vel_y = l_x
-            lin_vel_x = l_y
-            ang_vel = r_x
-            if lin_vel_x >= 0:
-                lin_vel_x *= np.abs(X_RANGE[1])
-            else:
-                lin_vel_x *= np.abs(X_RANGE[0])
-
-            if lin_vel_y >= 0:
-                lin_vel_y *= np.abs(Y_RANGE[1])
-            else:
-                lin_vel_y *= np.abs(Y_RANGE[0])
-
-            if ang_vel >= 0:
-                ang_vel *= np.abs(YAW_RANGE[1])
-            else:
-                ang_vel *= np.abs(YAW_RANGE[0])
-
-            last_commands[0] = lin_vel_x
-            last_commands[1] = lin_vel_y
-            last_commands[2] = ang_vel
+            last_commands[0], last_commands[1], last_commands[2] = (
+                xbox_locomotion_commands(l_x, l_y, r_x)
+            )
         else:
             last_commands[0] = 0.0
             last_commands[1] = 0.0

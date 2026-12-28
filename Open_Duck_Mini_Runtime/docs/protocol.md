@@ -67,10 +67,11 @@ Pour émuler le comportement manette physique, l’app Android applique la même
    - `Buttons.update(A,B,X,Y,LB,RB,dpad_up,dpad_down)`
 2. Produire les commandes analogiques (équivalent `xbox_controller.get_commands()`):
    - mode locomotion (par défaut) :
-     - `lin_vel_x = ly * X_RANGE` (tablette : ±0,15 m/s, axe linéaire après deadzone)
-     - `lin_vel_y = rx * Y_RANGE` (**slider Latéral** ; ±0,20 m/s = max entraîné). Sur Xbox amont c’était `lx`
-     - `yaw = lx` plafonné à **±0,3 rad/s** (max entraîné AWD ; 0,6 faisait basculer)
-     - stick Marche : **un axe à la fois** (avant/arrière **ou** lacet, pas les deux)
+     - `lin_vel_x` tablette : **±0,10 m/s** (fond de stick ; 0,15 bascule)
+     - `lin_vel_y` **slider Latéral** : **±0,12 m/s** (0,20 bascule)
+     - `yaw` stick G/D : **±0,2 rad/s**
+     - rampe pad **0,25 s** (pont tablette seulement, pas RLWalk)
+     - stick Marche : **un axe à la fois**
    - mode tête : bascule sur **front montant** de `Y` (comme actuellement)
 3. Utiliser `lt/rt` pour les antennes (cf. scripts existants) :
    - `antennas.left = rt` (Ant. G), `antennas.right = lt` (Ant. D)
@@ -78,18 +79,18 @@ Pour émuler le comportement manette physique, l’app Android applique la même
    - tenir : oscillation 1 Hz (même amplitude que Tests wiggle)
    - relâché (`|lt|` / `|rt|` < 0,1) : **PWM coupé**
 
-## UI Piloter (APK 1.3.23)
+## UI Piloter (APK 1.3.39)
 
 Libellés tablette → `ControllerFrame`. Consommateur : `v2_rl_walk_mujoco.py` via `AndroidBridgeController.get_last_command()` **pendant une session marche**. **D-031 :** bouton **Marche / Arrêter** dans l’en-tête **Piloter** (à côté du titre). **Start** : les deux pieds ON (switchs). Pause (`buttons.A`) = pause d’une session déjà active, pas le start.
 
-Disposition **1.3.38** : trois tiers — caméra / pad / journal CRT (**COMPUTER LOGS**, Clean). Rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** ; stick **Marche** (haut = avant, G/D = lacet) et **slider Latéral** G/D. Journal : commandes (WALK, PAD, CMD) et ack (`walk_ack` / `walk_state` / `log`), pas les trames 20 Hz. Clean vide le journal.
+Disposition **1.3.39** : trois tiers — caméra / pad / journal CRT (**COMPUTER LOGS**, Clean). Rangée **Ant. G** · **Tempo +** · **Tempo −** · **Ant. D** ; stick **Marche** (haut = avant, G/D = lacet) et **slider Latéral** G/D. Journal : commandes (WALK, PAD, CMD) et ack (`walk_ack` / `walk_state` / `log`), pas les trames 20 Hz. Clean vide le journal.
 
 **Maintien :** tous les boutons pad envoient `true` tant que le doigt est posé, `false` au relâché (visuel enfoncé / éclairci). Côté robot : **tap suffisant** (front montant `triggered`) pour Pause, Son, Proj., Tête, Tempo +/− ; **maintenir** pour Rythme (cadence), Ant. G/D, Stop (trame neutre).
 
 | Libellé | Xbox | Champ | Effet prévu (runtime marche) |
 |---------|------|--------|------------------------------|
-| Stick Marche | Stick gauche | `axes.lx` / `axes.ly` | Haut/bas = avant-arrière **±0,15 m/s**. Gauche/droite = **lacet** ±0,3 rad/s. Un axe à la fois |
-| Slider Latéral | Stick droit X | `axes.rx` | Translation latérale G/D (relâche = 0). **±0,20 m/s** |
+| Stick Marche | Stick gauche | `axes.lx` / `axes.ly` | Haut/bas = avant-arrière **±0,10 m/s**. Gauche/droite = **lacet** ±0,2 rad/s. Un axe à la fois |
+| Slider Latéral | Stick droit X | `axes.rx` | Translation latérale G/D (relâche = 0). **±0,12 m/s** |
 | Stick droit Y | Stick droit Y | `axes.ry` | Transmis, **non utilisé** |
 | Pause | A | `buttons.A` | Bascule pause |
 | Son | B | `buttons.B` | Son aléatoire (**hors** WAV système `BLE_OKAY` / `WIFI_*` / `ENERGY_PROBLEM`) |
@@ -242,8 +243,10 @@ Message **dédié**, **pas** un `ControllerFrame`. Aligné banc SSH (yeux, proje
 | `list_sounds` | — | Catalogue des WAV **hors sons système** (`BLE_OKAY`, `WIFI_OKAY` / `WIFI_PROBLEM`, `ENERGY_PROBLEM`) |
 | `antennas_wiggle` | `5` | Oscillation 2 s |
 | `antennas_pulse` | `6` | Consigne 90° |
-| `rest_pose` | — | **Position de repos** (14 STS, `rest_software` : jambes 0, tête gravité). 1er tap = couple ON + maintien ; 2e tap = couple OFF. Pause poll STS (D-028). Marche / démo / halt libèrent le port. |
-| `walk_pose` | — | **Position de marche** (`init_pos` accroupie RL, P=30 / tête 8). Même contrat couple ON/OFF. Mutuellement exclusif avec `rest_pose`. |
+| `rest_pose` | — | **Position de repos** (14 STS, `rest_software` : jambes 0, tête gravité). Même rampe que `walk_pose` (présent d’abord, 3 s, P 8→16). 1er tap = couple ON + maintien ; 2e tap = couple OFF. Pause poll STS (D-028). Marche / démo / halt libèrent le port. |
+| `walk_pose` | — | **Position de marche** (`init_pos` accroupie RL). Consigne = pose actuelle avant couple ; rampe cosine **3 s** à P=8 ; P 8→30 en 1 s. Maintien P=30 / tête 8. Mutuellement exclusif avec `rest_pose`. |
+| `pad_xbox` | — | **Essai** : mapping locomotion **identique à `xbox_controller.py`**. Stick G/D = **latéral** ±0,20 ; slider = **lacet ±1** (fond de course = 3× le max entraîné). Pas d’isolation d’axe, pas d’échelle tablette, pas de rampe. Les libellés Piloter deviennent faux. Autorisé **pendant** une session marche (pas d’USB). Pas le produit (D-018). |
+| `pad_tablet` | — | Revient au mapping tablette (stick G/D = lacet, slider = latéral, échelles / rampe). |
 
 Exemple lecture :
 

@@ -61,6 +61,15 @@
                 android:text="Position de marche" />
 
             <Button
+                android:id="@+id/test_pad_xbox"
+                style="@style/Bdx.Btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/btn_flat_gray"
+                android:text="Mapping Xbox (essai)" />
+
+            <Button
                 android:id="@+id/test_eyes_steady"
                 style="@style/Bdx.Btn"
                 android:layout_width="match_parent"
