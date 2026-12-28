@@ -14,9 +14,9 @@ RUNTIME="${REPO}/Open_Duck_Mini_Runtime"
 [[ -d "${REPO}/.git" ]] || { echo "Pas de clone ${REPO}"; exit 1; }
 [[ -f "${RUNTIME}/.venv/bin/activate" ]] || { echo "venv introuvable. Robot neuf : docs/deploy.md §B"; exit 1; }
 
-if [[ -n "$(git -C "${REPO}" status --porcelain 2>/dev/null)" ]]; then
-  echo "Working tree non propre — pas de pull. Commit / stash / restore, puis relancer."
-  git -C "${REPO}" status --porcelain
+if [[ -n "$(git -C "${REPO}" status --porcelain --untracked-files=no 2>/dev/null)" ]]; then
+  echo "Fichiers suivis modifiés — pas de pull. Commit / stash / restore, puis relancer."
+  git -C "${REPO}" status --porcelain --untracked-files=no
   exit 1
 fi
 
@@ -27,5 +27,6 @@ git -C "${REPO}" pull --ff-only
 source "${RUNTIME}/.venv/bin/activate"
 cd "${RUNTIME}"
 pip install -e ".[ble,hardware,rl]"
+chmod +x "${RUNTIME}/scripts/"*.sh
 
 bash "${RUNTIME}/scripts/reload_gatt.sh"

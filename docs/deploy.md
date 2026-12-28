@@ -10,13 +10,13 @@ Les `.onnx` **ne sont pas** dans Git (`Open_Duck_Mini/.gitignore`). La politique
 
 ## A. Banc déjà installé (mise à jour)
 
-Sur le Pi, user `bdxv2`, working tree **propre** :
+Sur le Pi, user `bdxv2`, **fichiers suivis** propres (un `.onnx` ou un backup non suivi ne bloque pas) :
 
 ```bash
 bash ~/BDXv2/Open_Duck_Mini_Runtime/scripts/apply_runtime_update.sh
 ```
 
-Le script fait `git pull --ff-only`, réinstalle `.[ble,hardware,rl]`, puis **SIGKILL** du GATT (SIGTERM est souvent ignoré). systemd `Restart=on-failure` relance le process.
+Le script fait `git pull --ff-only`, réinstalle `.[ble,hardware,rl]`, remet le bit exécutable des `.sh` (un `git reset` le retire : systemd alors **203/EXEC**), puis **SIGKILL** du GATT (SIGTERM est souvent ignoré). systemd `Restart=on-failure` relance le process.
 
 **Ensuite, tablette :** Couper, puis Connecter. Le bandeau CONNECTÉ peut mentir après un SIGKILL.
 
